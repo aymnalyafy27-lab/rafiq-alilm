@@ -962,3 +962,440 @@ button {
         width: 100%;
     }
 }
+/* =========================================
+   استوديو شرح الكتب
+   Studio page design
+========================================= */
+
+.studio-hero {
+    padding: 55px 0 45px;
+    background: linear-gradient(145deg, #f0f4ee, #faf9f5);
+    text-align: center;
+}
+
+.studio-hero h1 {
+    color: var(--navy);
+    font-size: clamp(26px, 4vw, 38px);
+    line-height: 1.6;
+    margin-bottom: 12px;
+}
+
+.studio-hero p {
+    max-width: 750px;
+    margin: auto;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 2;
+}
+
+.studio-section {
+    padding: 45px 0 80px;
+}
+
+.studio-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+    gap: 25px;
+}
+
+.studio-main {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.studio-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 27px;
+    box-shadow: 0 4px 15px rgba(25, 49, 60, 0.035);
+}
+
+.studio-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+.studio-step {
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: var(--green-light);
+    color: var(--green);
+    font-weight: bold;
+}
+
+.studio-card-heading h2 {
+    color: var(--navy);
+    font-size: 19px;
+    margin-bottom: 3px;
+}
+
+.studio-card-heading p {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* رفع الكتاب */
+
+.studio-upload {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 35px 20px;
+    border: 2px dashed #cbd9cd;
+    background: #fbfcfa;
+    border-radius: 15px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.studio-upload:hover {
+    background: #f2f7f2;
+    border-color: var(--green);
+}
+
+.studio-upload-icon {
+    font-size: 35px;
+    margin-bottom: 12px;
+}
+
+.studio-upload strong {
+    color: var(--navy);
+    font-size: 16px;
+    margin-bottom: 6px;
+}
+
+.studio-upload span {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.studio-file-information {
+    padding: 12px;
+    margin-top: 15px;
+    border-radius: 10px;
+    background: #f7f8f5;
+    color: var(--muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+/* الحقول */
+
+.studio-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.studio-field:last-child {
+    margin-bottom: 0;
+}
+
+.studio-field label {
+    color: var(--navy);
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.studio-field select {
+    width: 100%;
+    padding: 13px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    outline: none;
+}
+
+.studio-field select:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(120, 151, 131, 0.12);
+}
+
+/* عمق الشرح */
+
+.depth-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.depth-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 17px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.depth-option:hover {
+    border-color: #b8cbbb;
+    background: #fbfcfa;
+}
+
+.depth-option.selected {
+    border-color: var(--green);
+    background: #f2f7f2;
+}
+
+.depth-option input {
+    margin-top: 5px;
+    accent-color: var(--green);
+}
+
+.depth-option-content {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.depth-option-content strong {
+    color: var(--navy);
+    font-size: 15px;
+}
+
+.depth-option-content span {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* طرق التعلم */
+
+.learning-methods {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.method-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 15px;
+    background: #fbfcfa;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.method-option:hover {
+    border-color: #c1d1c3;
+}
+
+.method-option input {
+    margin-top: 5px;
+    accent-color: var(--green);
+}
+
+.method-option span {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.method-option strong {
+    color: var(--navy);
+    font-size: 13px;
+}
+
+.method-option small {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* التعليمات الإضافية */
+
+#learning-instructions {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    resize: vertical;
+    min-height: 120px;
+    outline: none;
+    background: #fff;
+    color: var(--text);
+    line-height: 1.9;
+}
+
+#learning-instructions:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(120, 151, 131, 0.12);
+}
+
+#learning-instructions::placeholder {
+    color: #a2abad;
+}
+
+/* زر البدء */
+
+.studio-submit {
+    text-align: center;
+    padding: 10px 0;
+}
+
+.studio-submit button {
+    border: none;
+    width: 100%;
+    min-height: 52px;
+    font-size: 15px;
+}
+
+.studio-submit p {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* الجانب الإرشادي */
+
+.studio-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.sidebar-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    padding: 22px;
+}
+
+.sidebar-card h3 {
+    color: var(--navy);
+    font-size: 17px;
+    margin-bottom: 22px;
+}
+
+.journey-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.journey-step:last-child {
+    margin-bottom: 0;
+}
+
+.journey-step > span {
+    width: 29px;
+    height: 29px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: var(--green-light);
+    color: var(--green);
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.journey-step strong {
+    display: block;
+    color: var(--navy);
+    font-size: 13px;
+    margin-bottom: 3px;
+}
+
+.journey-step p {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.sidebar-note {
+    background: #edf3ed;
+    border: 1px solid #e0e9df;
+    border-radius: 15px;
+    padding: 20px;
+}
+
+.sidebar-note strong {
+    color: #4f7258;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.sidebar-note p {
+    color: #65796a;
+    font-size: 13px;
+    line-height: 1.9;
+}
+
+/* الهواتف */
+
+@media (max-width: 900px) {
+
+    .studio-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .studio-sidebar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .studio-hero {
+        padding: 38px 0 30px;
+    }
+
+    .studio-hero h1 {
+        font-size: 26px;
+    }
+
+    .studio-hero p {
+        font-size: 13px;
+    }
+
+    .studio-section {
+        padding: 28px 0 55px;
+    }
+
+    .studio-card {
+        padding: 19px 15px;
+    }
+
+    .studio-card-heading h2 {
+        font-size: 17px;
+    }
+
+    .learning-methods {
+        grid-template-columns: 1fr;
+    }
+
+    .studio-sidebar {
+        grid-template-columns: 1fr;
+    }
+
+    .studio-upload {
+        padding: 27px 12px;
+    }
+
+}
+.depth-option:has(input:checked) {
+    border-color: var(--green);
+    background: #f2f7f2;
+} 
