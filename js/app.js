@@ -1,79 +1,1105 @@
-
-/* =========================================
-   رفيق العلم - الوظائف الأولية
-   الملف: js/app.js
-========================================= */
+/* ==========================================
+   RAFIQ AL-ILM
+   Main JavaScript
+   ========================================== */
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    // 1. الحصول على عناصر الصفحة
+    // ========================================
+    // 1. إعداد قاعدة البيانات
+    // ========================================
 
-    const bookInput = document.getElementById("book-file");
-    const depthSelect = document.getElementById("explanation-depth");
+    const DATABASE_NAME = "RafiqAlIlmDatabase";
+    const DATABASE_VERSION = 1;
+    const STORE_NAME = "books";
 
-    // 2. التعامل مع اختيار الكتاب
+    let database = null;
 
-    if (bookInput) {
+    function openDatabase() {
 
-        bookInput.addEventListener("change", function () {
+        return new Promise(function (resolve, reject) {
 
-            const file = this.files[0];
-
-            if (!file) {
+            if (!window.indexedDB) {
+                reject(new Error("متصفحك لا يدعم قاعدة البيانات المحلية."));
                 return;
             }
 
-            const allowedTypes = [
-                "application/pdf",
-                "application/epub+zip",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            ];
+            const request = indexedDB.open(
+                DATABASE_NAME,
+                DATABASE_VERSION
+            );
 
-            const fileName = file.name.toLowerCase();
+            request.onupgradeneeded = function (event) {
 
-            const allowedExtensions = [".pdf", ".epub", ".docx"];
+                const db = event.target.result;
 
-            const hasAllowedExtension = allowedExtensions.some(function (extension) {
+                if (!db.objectStoreNames.contains(STORE_NAME)) {
+
+                    const store = db.createObjectStore(
+                        STORE_NAME,
+                        {
+                            keyPath: "id",
+                            autoIncrement: true
+                        }
+                    );
+
+                    store.createIndex(
+                        "name",
+                        "name",
+                        { unique: false }
+                    );
+
+                    store.createIndex(
+                        "status",
+                        "status",
+                        { unique: false }
+                    );
+
+                    store.createIndex(
+                        "addedAt",
+                        "addedAt",
+                        { unique: false }
+                    );
+
+                }
+
+            };
+
+            request.onsuccess = function () {
+
+                database = request.result;
+
+                resolve(database);
+
+            };
+
+            request.onerror = function () {
+
+                reject(request.error);
+
+            };
+
+        });
+
+    }
+
+
+    // ========================================
+    // 2. حفظ كتاب في قاعدة البيانات
+    // ========================================
+
+    function saveBook(book) {
+
+        return new Promise(function (resolve, reject) {
+
+            const transaction = database.transaction(
+                STORE_NAME,
+                "readwrite"
+            );
+
+            const store = transaction.objectStore(STORE_NAME);
+
+            const request = store.add(book);
+
+            request.onsuccess = function () {
+
+                resolve(request.result);
+
+            };
+
+            request.onerror = function () {
+
+                reject(request.error);
+
+            };
+
+        });
+
+    }
+
+
+    // ========================================
+    // 3. الحصول على جميع الكتب
+    // ========================================
+
+    function getAllBooks() {
+
+        return new Promise(function (resolve, reject) {
+
+            const transaction = database.transaction(
+                STORE_NAME,
+                "readonly"
+            );
+
+            const store = transaction.objectStore(STORE_NAME);
+
+            const request = store.getAll();
+
+            request.onsuccess = function () {
+
+                resolve(request.result || []);
+
+            };
+
+            request.onerror = function () {
+
+                reject(request.error);
+
+            };
+
+        });
+
+    }
+
+
+    // ========================================
+    // 4. حذف كتاب
+    // ========================================
+
+    function deleteBook(bookId) {
+
+        return new Promise(function (resolve, reject) {
+
+            const transaction = database.transaction(
+                STORE_NAME,
+                "readwrite"
+            );
+
+            const store = transaction.objectStore(STORE_NAME);
+
+            const request = store.delete(bookId);
+
+            request.onsuccess = function () {
+
+                resolve();
+
+            };
+
+            request.onerror = function () {
+
+                reject(request.error);
+
+            };
+
+        });
+
+    }
+
+
+    // ========================================
+    // 5. تحديث بيانات كتاب
+    // ========================================
+
+    function updateBook(book) {
+
+        return new Promise(function (resolve, reject) {
+
+            const transaction = database.transaction(
+                STORE_NAME,
+                "readwrite"
+            );
+
+            const store = transaction.objectStore(STORE_NAME);
+
+            const request = store.put(book);
+
+            request.onsuccess = function () {
+
+                resolve();
+
+            };
+
+            request.onerror = function () {
+
+                reject(request.error);
+
+            };
+
+        });
+
+    }
+
+
+    // ========================================
+    // 6. أدوات مساعدة
+    // ========================================
+
+    function formatFileSize(bytes) {
+
+        if (bytes < 1024) {
+            return bytes + " بايت";
+        }
+
+        if (bytes < 1024 * 1024) {
+
+            return (
+                (bytes / 1024).toFixed(1) +
+                " كيلوبايت"
+            );
+
+        }
+
+        return (
+            (bytes / (1024 * 1024)).toFixed(2) +
+            " ميجابايت"
+        );
+
+    }
+
+
+    function formatDate(dateString) {
+
+        const date = new Date(dateString);
+
+        return date.toLocaleDateString("ar", {
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+        });
+
+    }
+
+
+    function escapeHTML(text) {
+
+        const div = document.createElement("div");
+
+        div.textContent = text;
+
+        return div.innerHTML;
+
+    }
+
+
+    function validateBookFile(file) {
+
+        if (!file) {
+            return "لم يتم اختيار ملف.";
+        }
+
+        const allowedExtensions = [
+            ".pdf",
+            ".docx",
+            ".epub"
+        ];
+
+        const fileName = file.name.toLowerCase();
+
+        const isAllowed = allowedExtensions.some(
+            function (extension) {
+
                 return fileName.endsWith(extension);
+
+            }
+        );
+
+        if (!isAllowed) {
+
+            return "نوع الملف غير مدعوم. اختر PDF أو DOCX أو EPUB.";
+
+        }
+
+        const maximumSize = 20 * 1024 * 1024;
+
+        if (file.size > maximumSize) {
+
+            return "حجم الكتاب أكبر من 20 ميجابايت.";
+
+        }
+
+        return null;
+
+    }
+
+
+    // ========================================
+    // 7. صفحة إنشاء جلسة تعلم
+    // ========================================
+
+    const studioFileInput = document.getElementById(
+        "studio-book-file"
+    );
+
+    const studioFileInformation = document.getElementById(
+        "studio-file-information"
+    );
+
+    const startLearningButton = document.getElementById(
+        "start-learning"
+    );
+
+
+    if (studioFileInput) {
+
+        studioFileInput.addEventListener(
+            "change",
+            function () {
+
+                const file = this.files[0];
+
+                if (!file) {
+                    return;
+                }
+
+                const error = validateBookFile(file);
+
+                if (error) {
+
+                    alert(error);
+
+                    this.value = "";
+
+                    if (studioFileInformation) {
+                        studioFileInformation.textContent = "";
+                    }
+
+                    return;
+
+                }
+
+                if (studioFileInformation) {
+
+                    studioFileInformation.textContent =
+                        "اسم الملف: " +
+                        file.name +
+                        " | الحجم: " +
+                        formatFileSize(file.size);
+
+                }
+
+            }
+        );
+
+    }
+
+
+    if (startLearningButton) {
+
+        startLearningButton.addEventListener(
+            "click",
+            async function () {
+
+                const file = studioFileInput
+                    ? studioFileInput.files[0]
+                    : null;
+
+                const error = validateBookFile(file);
+
+                if (error) {
+
+                    alert(error);
+
+                    return;
+
+                }
+
+                const originalText =
+                    startLearningButton.textContent;
+
+                startLearningButton.disabled = true;
+
+                startLearningButton.textContent =
+                    "جارٍ حفظ الكتاب...";
+
+                try {
+
+                    const levelInput = document.getElementById(
+                        "student-level"
+                    );
+
+                    const purposeInput = document.getElementById(
+                        "learning-purpose"
+                    );
+
+                    const instructionsInput = document.getElementById(
+                        "learning-instructions"
+                    );
+
+                    const depthInput = document.querySelector(
+                        'input[name="studio-depth"]:checked'
+                    );
+
+                    const methodsInputs = document.querySelectorAll(
+                        'input[name="learning-method"]:checked'
+                    );
+
+                    const selectedMethods = [];
+
+                    methodsInputs.forEach(function (input) {
+
+                        selectedMethods.push(input.value);
+
+                    });
+
+                    const book = {
+
+                        name: file.name,
+
+                        fileName: file.name,
+
+                        fileType: file.name
+                            .split(".")
+                            .pop()
+                            .toLowerCase(),
+
+                        fileSize: file.size,
+
+                        file: file,
+
+                        addedAt: new Date().toISOString(),
+
+                        status: "active",
+
+                        progress: 0,
+
+                        studentLevel: levelInput
+                            ? levelInput.value
+                            : "",
+
+                        learningPurpose: purposeInput
+                            ? purposeInput.value
+                            : "",
+
+                        explanationDepth: depthInput
+                            ? depthInput.value
+                            : "deep",
+
+                        learningMethods: selectedMethods,
+
+                        instructions: instructionsInput
+                            ? instructionsInput.value.trim()
+                            : ""
+
+                    };
+
+                    await saveBook(book);
+
+                    alert(
+                        "تم حفظ الكتاب بنجاح في مكتبتك."
+                    );
+
+                    window.location.href = "library.html";
+
+                } catch (error) {
+
+                    console.error(error);
+
+                    alert(
+                        "حدث خطأ أثناء حفظ الكتاب. " +
+                        "قد تكون مساحة التخزين غير كافية."
+                    );
+
+                } finally {
+
+                    startLearningButton.disabled = false;
+
+                    startLearningButton.textContent =
+                        originalText;
+
+                }
+
+            }
+        );
+
+    }
+
+
+    // ========================================
+    // 8. صفحة المكتبة
+    // ========================================
+
+    const libraryGrid = document.getElementById(
+        "library-grid"
+    );
+
+    const libraryEmpty = document.getElementById(
+        "library-empty"
+    );
+
+    const libraryNoResults = document.getElementById(
+        "library-no-results"
+    );
+
+    const librarySearch = document.getElementById(
+        "library-search"
+    );
+
+    const libraryFilter = document.getElementById(
+        "library-filter"
+    );
+
+    const librarySort = document.getElementById(
+        "library-sort"
+    );
+
+
+    // إحصائيات المكتبة
+
+    const totalBooksElement = document.getElementById(
+        "total-books"
+    );
+
+    const activeBooksElement = document.getElementById(
+        "active-books"
+    );
+
+    const completedBooksElement = document.getElementById(
+        "completed-books"
+    );
+
+    const lastBookElement = document.getElementById(
+        "last-book"
+    );
+
+
+    function updateStatistics(books) {
+
+        const activeBooks = books.filter(
+            function (book) {
+
+                return book.status === "active";
+
+            }
+        );
+
+        const completedBooks = books.filter(
+            function (book) {
+
+                return book.status === "completed";
+
+            }
+        );
+
+        if (totalBooksElement) {
+
+            totalBooksElement.textContent =
+                books.length;
+
+        }
+
+        if (activeBooksElement) {
+
+            activeBooksElement.textContent =
+                activeBooks.length;
+
+        }
+
+        if (completedBooksElement) {
+
+            completedBooksElement.textContent =
+                completedBooks.length;
+
+        }
+
+        if (lastBookElement) {
+
+            if (books.length === 0) {
+
+                lastBookElement.textContent = "لا يوجد";
+
+            } else {
+
+                const sortedBooks = [...books].sort(
+                    function (a, b) {
+
+                        return new Date(b.addedAt) -
+                               new Date(a.addedAt);
+
+                    }
+                );
+
+                lastBookElement.textContent =
+                    sortedBooks[0].name;
+
+            }
+
+        }
+
+    }
+
+
+    // ========================================
+    // 9. إنشاء بطاقة الكتاب
+    // ========================================
+
+    function createBookCard(book) {
+
+        const card = document.createElement("article");
+
+        card.className = "library-book-card";
+
+        const statusText =
+            book.status === "completed"
+                ? "مكتمل"
+                : "قيد الدراسة";
+
+        const safeName = escapeHTML(book.name);
+
+        const safeType = escapeHTML(
+            book.fileType.toUpperCase()
+        );
+
+        card.innerHTML = `
+
+            <div class="library-book-cover">
+
+                <div class="library-book-icon">
+                    📚
+                </div>
+
+                <span class="library-book-type">
+                    ${safeType}
+                </span>
+
+            </div>
+
+            <div class="library-book-content">
+
+                <h3 class="library-book-title">
+                    ${safeName}
+                </h3>
+
+                <p class="library-book-date">
+                    أضيف في ${formatDate(book.addedAt)}
+                </p>
+
+                <div class="library-book-status">
+                    ${statusText}
+                </div>
+
+                <div class="library-book-progress">
+
+                    <div class="progress-track">
+
+                        <div
+                            class="progress-fill"
+                            style="width: ${book.progress || 0}%"
+                        ></div>
+
+                    </div>
+
+                    <span>
+                        ${book.progress || 0}%
+                    </span>
+
+                </div>
+
+                <div class="library-book-actions">
+
+                    <button
+                        class="book-action-button complete-book-button"
+                        data-id="${book.id}"
+                    >
+                        ${
+                            book.status === "completed"
+                            ? "إعادة إلى الكتب النشطة"
+                            : "تحديد كمكتمل"
+                        }
+                    </button>
+
+                    <button
+                        class="book-action-button delete-book-button"
+                        data-id="${book.id}"
+                    >
+                        حذف
+                    </button>
+
+                </div>
+
+            </div>
+
+        `;
+
+        return card;
+
+    }
+
+
+    // ========================================
+    // 10. عرض الكتب
+    // ========================================
+
+    async function renderLibrary() {
+
+        if (!libraryGrid) {
+            return;
+        }
+
+        try {
+
+            const books = await getAllBooks();
+
+            updateStatistics(books);
+
+            // البحث
+
+            const searchText = librarySearch
+                ? librarySearch.value.trim().toLowerCase()
+                : "";
+
+            let filteredBooks = books.filter(
+                function (book) {
+
+                    return book.name
+                        .toLowerCase()
+                        .includes(searchText);
+
+                }
+            );
+
+
+            // التصفية حسب الحالة
+
+            const filterValue = libraryFilter
+                ? libraryFilter.value
+                : "all";
+
+            if (filterValue === "active") {
+
+                filteredBooks = filteredBooks.filter(
+                    function (book) {
+
+                        return book.status === "active";
+
+                    }
+                );
+
+            }
+
+            if (filterValue === "completed") {
+
+                filteredBooks = filteredBooks.filter(
+                    function (book) {
+
+                        return book.status === "completed";
+
+                    }
+                );
+
+            }
+
+
+            // ترتيب الكتب
+
+            const sortValue = librarySort
+                ? librarySort.value
+                : "recent";
+
+            if (sortValue === "recent") {
+
+                filteredBooks.sort(
+                    function (a, b) {
+
+                        return new Date(b.addedAt) -
+                               new Date(a.addedAt);
+
+                    }
+                );
+
+            }
+
+            if (sortValue === "name") {
+
+                filteredBooks.sort(
+                    function (a, b) {
+
+                        return a.name.localeCompare(
+                            b.name,
+                            "ar"
+                        );
+
+                    }
+                );
+
+            }
+
+            if (sortValue === "progress") {
+
+                filteredBooks.sort(
+                    function (a, b) {
+
+                        return (b.progress || 0) -
+                               (a.progress || 0);
+
+                    }
+                );
+
+            }
+
+
+            // إظهار حالة المكتبة الفارغة
+
+            if (libraryEmpty) {
+
+                libraryEmpty.hidden =
+                    books.length !== 0;
+
+            }
+
+
+            // إظهار حالة عدم وجود نتائج
+
+            if (libraryNoResults) {
+
+                libraryNoResults.hidden =
+                    books.length === 0 ||
+                    filteredBooks.length !== 0;
+
+            }
+
+
+            // إزالة البطاقات السابقة
+
+            libraryGrid.innerHTML = "";
+
+
+            // إنشاء البطاقات الجديدة
+
+            filteredBooks.forEach(function (book) {
+
+                const card = createBookCard(book);
+
+                libraryGrid.appendChild(card);
+
             });
 
-            if (!hasAllowedExtension) {
-                alert("نوع الملف غير مدعوم حالياً. اختر ملف PDF أو EPUB أو DOCX.");
-                this.value = "";
-                return;
-            }
 
-            const maxSize = 20 * 1024 * 1024;
+            // إخفاء الشبكة عند عدم وجود كتب
 
-            if (file.size > maxSize) {
-                alert("حجم الملف كبير. الحد المسموح حالياً 20 ميجابايت.");
-                this.value = "";
-                return;
-            }
+            libraryGrid.hidden =
+                filteredBooks.length === 0;
 
-            alert("تم اختيار الكتاب بنجاح: " + file.name);
 
-        });
+        } catch (error) {
+
+            console.error(error);
+
+            libraryGrid.innerHTML =
+                "<p>تعذر تحميل المكتبة.</p>";
+
+        }
 
     }
 
-    // 3. حفظ مستوى الشرح المختار مؤقتاً
 
-    if (depthSelect) {
+    // ========================================
+    // 11. أحداث البحث والتصفية والترتيب
+    // ========================================
 
-        depthSelect.addEventListener("change", function () {
+    if (librarySearch) {
 
-            const selectedDepth = this.value;
-
-            console.log("مستوى الشرح المختار:", selectedDepth);
-
-        });
+        librarySearch.addEventListener(
+            "input",
+            renderLibrary
+        );
 
     }
 
-    // 4. إظهار رسالة ترحيبية في وحدة التحكم
+    if (libraryFilter) {
 
-    console.log("مرحباً بك في رفيق العلم.");
-    console.log("تم تحميل وظائف الموقع الأولية بنجاح.");
+        libraryFilter.addEventListener(
+            "change",
+            renderLibrary
+        );
+
+    }
+
+    if (librarySort) {
+
+        librarySort.addEventListener(
+            "change",
+            renderLibrary
+        );
+
+    }
+
+
+    // ========================================
+    // 12. حذف الكتب وتغيير حالتها
+    // ========================================
+
+    if (libraryGrid) {
+
+        libraryGrid.addEventListener(
+            "click",
+            async function (event) {
+
+                const target = event.target;
+
+                const bookId = Number(
+                    target.dataset.id
+                );
+
+                if (!bookId) {
+                    return;
+                }
+
+
+                // حذف كتاب
+
+                if (
+                    target.classList.contains(
+                        "delete-book-button"
+                    )
+                ) {
+
+                    const confirmed = confirm(
+                        "هل أنت متأكد من حذف هذا الكتاب؟"
+                    );
+
+                    if (!confirmed) {
+                        return;
+                    }
+
+                    try {
+
+                        await deleteBook(bookId);
+
+                        await renderLibrary();
+
+                    } catch (error) {
+
+                        console.error(error);
+
+                        alert("تعذر حذف الكتاب.");
+
+                    }
+
+                }
+
+
+                // تغيير حالة الكتاب
+
+                if (
+                    target.classList.contains(
+                        "complete-book-button"
+                    )
+                ) {
+
+                    try {
+
+                        const books = await getAllBooks();
+
+                        const book = books.find(
+                            function (item) {
+
+                                return item.id === bookId;
+
+                            }
+                        );
+
+                        if (!book) {
+                            return;
+                        }
+
+                        if (book.status === "completed") {
+
+                            book.status = "active";
+
+                            book.progress = 0;
+
+                        } else {
+
+                            book.status = "completed";
+
+                            book.progress = 100;
+
+                        }
+
+                        await updateBook(book);
+
+                        await renderLibrary();
+
+                    } catch (error) {
+
+                        console.error(error);
+
+                        alert(
+                            "تعذر تحديث حالة الكتاب."
+                        );
+
+                    }
+
+                }
+
+            }
+        );
+
+    }
+
+
+    // ========================================
+    // 13. الصفحة الرئيسية
+    // ========================================
+
+    const homeBookInput = document.getElementById(
+        "book-file"
+    );
+
+    if (homeBookInput) {
+
+        homeBookInput.addEventListener(
+            "change",
+            function () {
+
+                const file = this.files[0];
+
+                if (!file) {
+                    return;
+                }
+
+                const error = validateBookFile(file);
+
+                if (error) {
+
+                    alert(error);
+
+                    this.value = "";
+
+                    return;
+
+                }
+
+                alert(
+                    "تم اختيار الكتاب: " +
+                    file.name +
+                    "\n\nلإضافته إلى مكتبتك، انتقل إلى صفحة استوديو التعلم."
+                );
+
+            }
+        );
+
+    }
+
+
+    // ========================================
+    // 14. بدء تشغيل الموقع
+    // ========================================
+
+    openDatabase()
+
+        .then(function () {
+
+            console.log(
+                "تم تشغيل قاعدة بيانات رفيق العلم بنجاح."
+            );
+
+            renderLibrary();
+
+        })
+
+        .catch(function (error) {
+
+            console.error(
+                "خطأ في قاعدة البيانات:",
+                error
+            );
+
+            alert(
+                "تعذر تشغيل قاعدة البيانات المحلية. " +
+                "قد تحتاج إلى فتح الموقع باستخدام متصفح حديث."
+            );
+
+        });
 
 });
