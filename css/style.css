@@ -1692,3 +1692,221 @@ button {
     }
 
    }
+/* =========================================
+   LIBRARY BOOK CARDS
+   بطاقات الكتب المخزنة
+========================================= */
+
+/* ضمان إخفاء العناصر التي تحمل hidden */
+[hidden] {
+    display: none !important;
+}
+
+/* شبكة بطاقات المكتبة */
+.library-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    align-items: stretch;
+}
+
+/* البطاقة */
+.library-book-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #ffffff;
+    border: 1px solid #e4e9e4;
+    border-radius: 17px;
+    overflow: hidden;
+    box-shadow: 0 5px 18px rgba(23, 53, 72, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.library-book-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(23, 53, 72, 0.08);
+}
+
+/* غلاف الكتاب */
+.library-book-cover {
+    min-height: 175px;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(145deg, #edf3ed, #f7f8f4);
+    border-bottom: 1px solid #e8ece8;
+}
+
+.library-book-icon {
+    font-size: 62px;
+    filter: drop-shadow(0 5px 5px rgba(30, 50, 40, 0.08));
+}
+
+.library-book-type {
+    position: absolute;
+    bottom: 13px;
+    right: 13px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #587460;
+    font-size: 11px;
+    font-weight: bold;
+    border: 1px solid #e1e9e1;
+}
+
+/* محتوى البطاقة */
+.library-book-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 19px;
+    min-width: 0;
+}
+
+.library-book-title {
+    color: #173548;
+    font-size: 16px;
+    font-weight: bold;
+    line-height: 1.8;
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+}
+
+.library-book-date {
+    color: #899598;
+    font-size: 12px;
+    margin-bottom: 13px;
+}
+
+/* حالة الكتاب */
+.library-book-status {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 6px 11px;
+    border-radius: 20px;
+    background: #edf4ed;
+    color: #587460;
+    font-size: 12px;
+    margin-bottom: 17px;
+}
+
+/* تقدم التعلم */
+.library-book-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.library-book-progress > span {
+    color: #587460;
+    font-size: 12px;
+    font-weight: bold;
+    min-width: 35px;
+}
+
+.progress-track {
+    flex: 1;
+    height: 7px;
+    border-radius: 20px;
+    background: #e9eeea;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: #789783;
+    transition: width 0.3s ease;
+}
+
+/* أزرار البطاقة */
+.library-book-actions {
+    display: flex;
+    gap: 9px;
+    margin-top: auto;
+}
+
+.book-action-button {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #dfe6df;
+    border-radius: 9px;
+    padding: 10px 8px;
+    background: #ffffff;
+    color: #536b5a;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.book-action-button:hover {
+    background: #f2f6f2;
+    border-color: #b9cbbb;
+}
+
+.delete-book-button {
+    flex: 0 0 auto;
+    color: #a45c5c;
+    border-color: #eadede;
+}
+
+.delete-book-button:hover {
+    background: #fff4f4;
+    border-color: #e5caca;
+}
+
+/* حالة الكتاب المكتمل */
+.library-book-card:has(.library-book-status) {
+    position: relative;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 950px) {
+
+    .library-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 17px;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .library-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .library-book-card {
+        border-radius: 14px;
+    }
+
+    .library-book-cover {
+        min-height: 140px;
+    }
+
+    .library-book-icon {
+        font-size: 50px;
+    }
+
+    .library-book-content {
+        padding: 16px;
+    }
+
+    .library-book-title {
+        font-size: 15px;
+    }
+
+    .book-action-button {
+        padding: 11px 8px;
+    }
+
+}
