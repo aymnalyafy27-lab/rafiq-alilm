@@ -1399,3 +1399,296 @@ button {
     border-color: var(--green);
     background: #f2f7f2;
 } 
+/* =========================================
+   LIBRARY PAGE - صفحة المكتبة
+========================================= */
+
+.library-hero {
+    padding: 65px 20px 35px;
+    text-align: center;
+}
+
+.library-heading {
+    max-width: 750px;
+    margin: auto;
+}
+
+.library-heading h1 {
+    font-size: 38px;
+    color: var(--dark);
+    margin-bottom: 18px;
+}
+
+.library-heading p {
+    color: var(--text-light);
+    line-height: 1.9;
+    font-size: 16px;
+}
+
+/* إحصائيات المكتبة */
+
+.library-stats-section {
+    padding: 20px 0 40px;
+}
+
+.library-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+}
+
+.library-stat-card {
+    background: white;
+    border: 1px solid #e8ece8;
+    border-radius: 16px;
+    padding: 22px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+}
+
+.library-stat-icon {
+    font-size: 27px;
+    margin-bottom: 12px;
+}
+
+.library-stat-label {
+    color: var(--text-light);
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.library-stat-text {
+    font-size: 27px;
+    font-weight: bold;
+    color: var(--dark);
+}
+
+/* قسم الكتب */
+
+.library-section {
+    padding: 35px 0 70px;
+}
+
+.library-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+}
+
+.library-toolbar-title h2 {
+    font-size: 25px;
+    color: var(--dark);
+    margin-bottom: 8px;
+}
+
+.library-toolbar-title p {
+    color: var(--text-light);
+    font-size: 14px;
+}
+
+.library-controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.library-search {
+    min-width: 220px;
+    padding: 12px 15px;
+    border: 1px solid #dfe5df;
+    border-radius: 10px;
+    background: white;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+}
+
+.library-search:focus {
+    border-color: var(--green);
+}
+
+.library-controls select {
+    padding: 12px;
+    border: 1px solid #dfe5df;
+    border-radius: 10px;
+    background: white;
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* الحالة عندما تكون المكتبة فارغة */
+
+.library-empty {
+    text-align: center;
+    padding: 55px 20px;
+    background: white;
+    border: 1px dashed #d8e1d8;
+    border-radius: 18px;
+    margin-bottom: 25px;
+}
+
+.library-empty-illustration {
+    font-size: 55px;
+    margin-bottom: 18px;
+}
+
+.library-empty h3 {
+    color: var(--dark);
+    font-size: 22px;
+    margin-bottom: 12px;
+}
+
+.library-empty p {
+    color: var(--text-light);
+    line-height: 1.9;
+    max-width: 500px;
+    margin: 0 auto 22px;
+}
+
+.library-empty .primary-button {
+    display: inline-flex;
+    text-decoration: none;
+}
+
+/* شبكة الكتب */
+
+.library-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+}
+
+/* لا توجد نتائج للبحث */
+
+.library-no-results {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-light);
+    background: white;
+    border-radius: 15px;
+    border: 1px solid #e8ece8;
+}
+
+.library-no-results:not([hidden]) {
+    display: block;
+}
+
+/* بطاقة الإلهام */
+
+.library-inspiration {
+    margin-top: 35px;
+}
+
+.inspiration-card {
+    background: linear-gradient(135deg, #edf5ed, #f7faf7);
+    border-radius: 18px;
+    padding: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+}
+
+.inspiration-content {
+    max-width: 600px;
+}
+
+.inspiration-content h3 {
+    color: var(--dark);
+    font-size: 22px;
+    margin-bottom: 12px;
+}
+
+.inspiration-content p {
+    color: var(--text-light);
+    line-height: 1.9;
+}
+
+.inspiration-visual {
+    font-size: 65px;
+    flex-shrink: 0;
+}
+
+/* =========================================
+   RESPONSIVE - توافق المكتبة مع الهاتف
+========================================= */
+
+@media (max-width: 900px) {
+
+    .library-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .library-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .library-hero {
+        padding: 40px 15px 25px;
+    }
+
+    .library-heading h1 {
+        font-size: 29px;
+    }
+
+    .library-heading p {
+        font-size: 14px;
+    }
+
+    .library-stats {
+        gap: 12px;
+    }
+
+    .library-stat-card {
+        padding: 17px 12px;
+    }
+
+    .library-stat-icon {
+        font-size: 23px;
+    }
+
+    .library-stat-text {
+        font-size: 23px;
+    }
+
+    .library-toolbar {
+        align-items: stretch;
+    }
+
+    .library-controls {
+        width: 100%;
+    }
+
+    .library-search {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .library-controls select {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .library-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .inspiration-card {
+        flex-direction: column;
+        text-align: center;
+        padding: 25px 20px;
+    }
+
+    .inspiration-visual {
+        font-size: 50px;
+    }
+
+   }
