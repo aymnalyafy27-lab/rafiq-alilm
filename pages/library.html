@@ -1,1 +1,289 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="theme-color" content="#173548">
+
+  <meta name="description" content="مكتبتك التعليمية في رفيق العلم، تابع كتبك ودروسك وتقدمك في التعلم.">
+
+  <title>مكتبتي | رفيق العلم</title>
+
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+  <!-- رأس الموقع -->
+  <header class="site-header">
+    <div class="container header-inner">
+
+      <a href="../index.html" class="brand">
+        <span class="brand-icon">ر</span>
+        <span>رفيق العلم</span>
+      </a>
+
+      <nav class="main-nav">
+        <a href="../index.html">الرئيسية</a>
+        <a href="library.html" class="active">المكتبة</a>
+        <a href="book-studio.html">شرح الكتب</a>
+      </nav>
+
+      <a href="book-studio.html" class="header-button">
+        أضف كتابًا
+      </a>
+
+    </div>
+  </header>
+
+  <main>
+
+    <!-- عنوان المكتبة -->
+    <section class="library-hero">
+
+      <div class="container">
+
+        <div class="library-heading">
+
+          <div>
+            <span class="eyebrow">مساحتك التعليمية</span>
+
+            <h1>مكتبتك المعرفية</h1>
+
+            <p>
+              كتبك، دروسك، رحلاتك التعليمية،
+              وكل ما تتعلمه في مكان واحد.
+            </p>
+          </div>
+
+          <a href="book-studio.html" class="primary-button">
+            + أضف كتابًا جديدًا
+          </a>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- إحصائيات المكتبة -->
+    <section class="library-stats-section">
+
+      <div class="container">
+
+        <div class="library-stats">
+
+          <article class="library-stat-card">
+
+            <span class="library-stat-icon">📚</span>
+
+            <div>
+              <span class="library-stat-label">الكتب في مكتبتك</span>
+              <strong id="total-books">0</strong>
+            </div>
+
+          </article>
+
+          <article class="library-stat-card">
+
+            <span class="library-stat-icon">📖</span>
+
+            <div>
+              <span class="library-stat-label">كتب قيد الدراسة</span>
+              <strong id="active-books">0</strong>
+            </div>
+
+          </article>
+
+          <article class="library-stat-card">
+
+            <span class="library-stat-icon">🎓</span>
+
+            <div>
+              <span class="library-stat-label">كتب مكتملة</span>
+              <strong id="completed-books">0</strong>
+            </div>
+
+          </article>
+
+          <article class="library-stat-card">
+
+            <span class="library-stat-icon">🕒</span>
+
+            <div>
+              <span class="library-stat-label">آخر كتاب فتحته</span>
+              <strong class="library-stat-text" id="last-book">لا يوجد</strong>
+            </div>
+
+          </article>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- الكتب -->
+    <section class="library-section">
+
+      <div class="container">
+
+        <!-- أدوات المكتبة -->
+        <div class="library-toolbar">
+
+          <div class="library-toolbar-title">
+
+            <h2>كتبي</h2>
+
+            <span id="books-count-label">
+              0 كتاب
+            </span>
+
+          </div>
+
+          <div class="library-controls">
+
+            <div class="library-search">
+
+              <span>⌕</span>
+
+              <input
+                type="search"
+                id="library-search"
+                placeholder="ابحث عن كتاب..."
+                aria-label="ابحث عن كتاب"
+              >
+
+            </div>
+
+            <select id="library-filter" aria-label="تصفية الكتب">
+
+              <option value="all">كل الكتب</option>
+              <option value="active">قيد الدراسة</option>
+              <option value="completed">مكتملة</option>
+
+            </select>
+
+            <select id="library-sort" aria-label="ترتيب الكتب">
+
+              <option value="recent">الأحدث</option>
+              <option value="name">حسب الاسم</option>
+              <option value="progress">حسب التقدم</option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+        <!-- حالة المكتبة الفارغة -->
+        <div class="library-empty" id="library-empty">
+
+          <div class="library-empty-illustration">
+            📚
+          </div>
+
+          <h3>مكتبتك تبدأ بكتاب واحد</h3>
+
+          <p>
+            لم تضف أي كتاب حتى الآن.
+            اختر كتابًا تريد فهمه، وسنساعدك
+            على تحويله إلى رحلة تعليمية متكاملة.
+          </p>
+
+          <a href="book-studio.html" class="primary-button">
+            ابدأ بكتابك الأول
+          </a>
+
+        </div>
+
+        <!-- مكان عرض الكتب مستقبلاً -->
+        <div class="library-grid" id="library-grid">
+
+        </div>
+
+        <!-- حالة البحث الفارغ -->
+        <div class="library-no-results" id="library-no-results" hidden>
+
+          <div>🔎</div>
+
+          <h3>لم نعثر على كتاب</h3>
+
+          <p>
+            جرّب البحث بكلمة أخرى أو غيّر خيارات التصفية.
+          </p>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- اقتراحات التعلم -->
+    <section class="library-inspiration">
+
+      <div class="container">
+
+        <div class="inspiration-card">
+
+          <div class="inspiration-content">
+
+            <span class="eyebrow">ابدأ رحلة جديدة</span>
+
+            <h2>المعرفة لا تنتهي عند كتاب واحد.</h2>
+
+            <p>
+              اختر موضوعًا يثير فضولك، وابدأ رحلة جديدة
+              في التعلم والفهم واكتشاف الأفكار.
+            </p>
+
+            <a href="book-studio.html" class="primary-button">
+              اكتشف كتابًا جديدًا
+            </a>
+
+          </div>
+
+          <div class="inspiration-visual">
+            <span>📘</span>
+            <span>📗</span>
+            <span>📙</span>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- تذييل الموقع -->
+  <footer class="site-footer">
+
+    <div class="container footer-content">
+
+      <a href="../index.html" class="brand">
+        <span class="brand-icon">ر</span>
+        <span>رفيق العلم</span>
+      </a>
+
+      <p>
+        طريقك إلى الفهم العميق والمعرفة.
+      </p>
+
+      <span class="copyright">
+        © 2026 رفيق العلم
+      </span>
+
+    </div>
+
+  </footer>
+
+  <script src="../js/app.js"></script>
+
+</body>
+
+</html>
