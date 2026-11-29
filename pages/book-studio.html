@@ -1,1 +1,550 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="theme-color" content="#173548">
+
+  <meta name="description" content="استوديو رفيق العلم لشرح الكتب والتعلم بعمق.">
+
+  <title>استوديو شرح الكتب | رفيق العلم</title>
+
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+  <!-- رأس الصفحة -->
+  <header class="site-header">
+    <div class="container header-inner">
+
+      <a href="../index.html" class="brand">
+        <span class="brand-icon">ر</span>
+        <span>رفيق العلم</span>
+      </a>
+
+      <nav class="main-nav">
+        <a href="../index.html">الرئيسية</a>
+        <a href="library.html">المكتبة</a>
+        <a href="book-studio.html" class="active">شرح الكتب</a>
+      </nav>
+
+    </div>
+  </header>
+
+  <main>
+
+    <!-- عنوان الصفحة -->
+    <section class="studio-hero">
+
+      <div class="container">
+
+        <span class="eyebrow">
+          استوديو التعلم الذكي
+        </span>
+
+        <h1>
+          دعنا نبدأ رحلتك مع الكتاب
+        </h1>
+
+        <p>
+          لا نريد أن نختصر كتابك وننهيه بسرعة.
+          نريد أن نفهمه معك، ونشرح أفكاره وأسبابها،
+          ونربطها بأمثلة واقعية وتطبيقات تساعدك على إتقان المعرفة.
+        </p>
+
+      </div>
+
+    </section>
+
+    <!-- إعداد الكتاب -->
+    <section class="studio-section">
+
+      <div class="container">
+
+        <div class="studio-layout">
+
+          <!-- الجزء الرئيسي -->
+          <div class="studio-main">
+
+            <div class="studio-card">
+
+              <div class="studio-card-heading">
+
+                <span class="studio-step">01</span>
+
+                <div>
+                  <h2>أضف كتابك</h2>
+                  <p>اختر الكتاب الذي تريد دراسته.</p>
+                </div>
+
+              </div>
+
+              <label for="studio-book-file" class="studio-upload">
+
+                <div class="studio-upload-icon">
+                  📚
+                </div>
+
+                <strong>اختر كتابًا من جهازك</strong>
+
+                <span>
+                  اضغط لاختيار ملف PDF أو DOCX
+                </span>
+
+              </label>
+
+              <input
+                type="file"
+                id="studio-book-file"
+                accept=".pdf,.docx"
+                hidden
+              >
+
+              <div id="studio-file-information" class="studio-file-information">
+
+                لم يتم اختيار كتاب بعد.
+
+              </div>
+
+            </div>
+
+            <!-- معلومات المتعلم -->
+            <div class="studio-card">
+
+              <div class="studio-card-heading">
+
+                <span class="studio-step">02</span>
+
+                <div>
+                  <h2>حدد مستواك</h2>
+                  <p>حتى يكون الشرح مناسبًا لمعرفتك السابقة.</p>
+                </div>
+
+              </div>
+
+              <div class="studio-field">
+
+                <label for="student-level">
+                  مستواك في موضوع الكتاب
+                </label>
+
+                <select id="student-level">
+
+                  <option value="beginner">
+                    مبتدئ — أريد أن أبدأ من الصفر
+                  </option>
+
+                  <option value="intermediate">
+                    متوسط — أعرف بعض الأساسيات
+                  </option>
+
+                  <option value="advanced">
+                    متقدم — أريد التفاصيل والتحليل
+                  </option>
+
+                  <option value="unknown">
+                    لا أعرف مستواي — قيّمه من خلال الكتاب
+                  </option>
+
+                </select>
+
+              </div>
+
+              <div class="studio-field">
+
+                <label for="learning-purpose">
+                  لماذا تريد دراسة هذا الكتاب؟
+                </label>
+
+                <select id="learning-purpose">
+
+                  <option value="understanding">
+                    أريد فهم الكتاب وإتقانه
+                  </option>
+
+                  <option value="practical">
+                    أريد تطبيق ما أتعلمه في حياتي
+                  </option>
+
+                  <option value="academic">
+                    أدرسه لأغراض أكاديمية
+                  </option>
+
+                  <option value="professional">
+                    أريد تطوير مهاراتي المهنية
+                  </option>
+
+                  <option value="general">
+                    للثقافة والمعرفة العامة
+                  </option>
+
+                </select>
+
+              </div>
+
+            </div>
+
+            <!-- مقدار الشرح -->
+            <div class="studio-card">
+
+              <div class="studio-card-heading">
+
+                <span class="studio-step">03</span>
+
+                <div>
+                  <h2>اختر عمق الشرح</h2>
+                  <p>
+                    أنت تتحكم في مقدار التفاصيل التي تريدها.
+                  </p>
+                </div>
+
+              </div>
+
+              <div class="depth-options">
+
+                <label class="depth-option">
+
+                  <input
+                    type="radio"
+                    name="studio-depth"
+                    value="expanded"
+                  >
+
+                  <span class="depth-option-content">
+
+                    <strong>شرح موسع</strong>
+
+                    <span>
+                      شرح الأفكار الأساسية مع أمثلة
+                      وتوضيحات مناسبة.
+                    </span>
+
+                  </span>
+
+                </label>
+
+                <label class="depth-option selected">
+
+                  <input
+                    type="radio"
+                    name="studio-depth"
+                    value="deep"
+                    checked
+                  >
+
+                  <span class="depth-option-content">
+
+                    <strong>شرح عميق</strong>
+
+                    <span>
+                      شرح المفاهيم والأسباب وكيفية العمل،
+                      والأمثلة والأخطاء والتطبيقات.
+                    </span>
+
+                  </span>
+
+                </label>
+
+                <label class="depth-option">
+
+                  <input
+                    type="radio"
+                    name="studio-depth"
+                    value="encyclopedic"
+                  >
+
+                  <span class="depth-option-content">
+
+                    <strong>شرح موسوعي</strong>
+
+                    <span>
+                      تفصيل واسع، وتوسعات معرفية،
+                      ومقارنات، وربط بالمصادر والموضوعات ذات الصلة.
+                    </span>
+
+                  </span>
+
+                </label>
+
+              </div>
+
+            </div>
+
+            <!-- طريقة التعلم -->
+            <div class="studio-card">
+
+              <div class="studio-card-heading">
+
+                <span class="studio-step">04</span>
+
+                <div>
+                  <h2>كيف تريد أن تتعلم؟</h2>
+                  <p>
+                    اختر أسلوب الشرح الذي يناسبك.
+                  </p>
+                </div>
+
+              </div>
+
+              <div class="learning-methods">
+
+                <label class="method-option">
+
+                  <input
+                    type="checkbox"
+                    name="learning-method"
+                    value="examples"
+                    checked
+                  >
+
+                  <span>
+                    <strong>أمثلة كثيرة</strong>
+                    <small>أمثلة واقعية ومتنوعة.</small>
+                  </span>
+
+                </label>
+
+                <label class="method-option">
+
+                  <input
+                    type="checkbox"
+                    name="learning-method"
+                    value="why"
+                    checked
+                  >
+
+                  <span>
+                    <strong>لماذا وكيف؟</strong>
+                    <small>فهم الأسباب وآلية عمل الأفكار.</small>
+                  </span>
+
+                </label>
+
+                <label class="method-option">
+
+                  <input
+                    type="checkbox"
+                    name="learning-method"
+                    value="applications"
+                    checked
+                  >
+
+                  <span>
+                    <strong>تطبيقات عملية</strong>
+                    <small>ربط المعرفة بالحياة.</small>
+                  </span>
+
+                </label>
+
+                <label class="method-option">
+
+                  <input
+                    type="checkbox"
+                    name="learning-method"
+                    value="exercises"
+                    checked
+                  >
+
+                  <span>
+                    <strong>تمارين وأسئلة</strong>
+                    <small>اختبار الفهم وتثبيت المعرفة.</small>
+                  </span>
+
+                </label>
+
+                <label class="method-option">
+
+                  <input
+                    type="checkbox"
+                    name="learning-method"
+                    value="sources"
+                    checked
+                  >
+
+                  <span>
+                    <strong>مصادر إضافية</strong>
+                    <small>توسيع المعرفة والتحقق من المعلومات.</small>
+                  </span>
+
+                </label>
+
+                <label class="method-option">
+
+                  <input
+                    type="checkbox"
+                    name="learning-method"
+                    value="mistakes"
+                    checked
+                  >
+
+                  <span>
+                    <strong>الأخطاء الشائعة</strong>
+                    <small>معرفة الأخطاء وكيفية تجنبها.</small>
+                  </span>
+
+                </label>
+
+              </div>
+
+            </div>
+
+            <!-- ملاحظات المستخدم -->
+            <div class="studio-card">
+
+              <div class="studio-card-heading">
+
+                <span class="studio-step">05</span>
+
+                <div>
+                  <h2>هل لديك تعليمات إضافية؟</h2>
+                  <p>
+                    أخبر المعلم الذكي بما تريد التركيز عليه.
+                  </p>
+                </div>
+
+              </div>
+
+              <textarea
+                id="learning-instructions"
+                rows="5"
+                placeholder="مثلاً: اشرح لي المصطلحات الإنجليزية، ولا تفترض أن لدي معرفة سابقة، وركز على التطبيقات في الحياة اليومية..."
+              ></textarea>
+
+            </div>
+
+            <!-- زر البداية -->
+            <div class="studio-submit">
+
+              <button
+                type="button"
+                id="start-learning"
+                class="primary-button"
+              >
+                ابدأ إعداد رحلتي التعليمية
+              </button>
+
+              <p>
+                ستتم مراجعة إعداداتك قبل بدء معالجة الكتاب.
+              </p>
+
+            </div>
+
+          </div>
+
+          <!-- الجانب الإرشادي -->
+          <aside class="studio-sidebar">
+
+            <div class="sidebar-card">
+
+              <h3>كيف ستكون رحلتك؟</h3>
+
+              <div class="journey-step">
+
+                <span>1</span>
+
+                <div>
+                  <strong>قراءة الكتاب</strong>
+                  <p>التعرف على بنية الكتاب ومحتواه.</p>
+                </div>
+
+              </div>
+
+              <div class="journey-step">
+
+                <span>2</span>
+
+                <div>
+                  <strong>بناء خطة الدراسة</strong>
+                  <p>تقسيم الكتاب إلى مراحل ودروس.</p>
+                </div>
+
+              </div>
+
+              <div class="journey-step">
+
+                <span>3</span>
+
+                <div>
+                  <strong>شرح متدرج</strong>
+                  <p>شرح كل موضوع مع التمهيد اللازم.</p>
+                </div>
+
+              </div>
+
+              <div class="journey-step">
+
+                <span>4</span>
+
+                <div>
+                  <strong>الفهم والتطبيق</strong>
+                  <p>أمثلة وأسئلة وتطبيقات.</p>
+                </div>
+
+              </div>
+
+              <div class="journey-step">
+
+                <span>5</span>
+
+                <div>
+                  <strong>المراجعة والإتقان</strong>
+                  <p>مراجعة ما تعلمته وتحديد نقاط الضعف.</p>
+                </div>
+
+              </div>
+
+            </div>
+
+            <div class="sidebar-note">
+
+              <strong>فلسفتنا</strong>
+
+              <p>
+                لن نسرع على حساب الفهم.
+                الأولوية لجودة التعلم،
+                وليس لإنهاء الكتاب بأسرع وقت.
+              </p>
+
+            </div>
+
+          </aside>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- التذييل -->
+  <footer class="site-footer">
+
+    <div class="container footer-content">
+
+      <a href="../index.html" class="brand">
+        <span class="brand-icon">ر</span>
+        <span>رفيق العلم</span>
+      </a>
+
+      <p>
+        طريقك إلى الفهم العميق والمعرفة.
+      </p>
+
+      <span class="copyright">
+        © 2026 رفيق العلم
+      </span>
+
+    </div>
+
+  </footer>
+
+  <script src="../js/app.js"></script>
+
+</body>
+</html>
+
