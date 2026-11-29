@@ -592,3 +592,373 @@ button {
     }
 }
 
+/* =========================================
+   توافق التصميم مع عناصر HTML الحالية
+   أضف هذا القسم في نهاية style.css
+========================================= */
+
+.site-header {
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header-inner {
+    min-height: 75px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--navy);
+    font-size: 21px;
+    font-weight: bold;
+}
+
+.brand-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: var(--green-light);
+    color: var(--navy);
+}
+
+.main-nav {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.main-nav a {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.main-nav a.active,
+.main-nav a:hover {
+    color: var(--green);
+}
+
+.header-button {
+    background: var(--navy);
+    color: white;
+    padding: 10px 17px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+.hero-content {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    align-items: center;
+    gap: 45px;
+    max-width: 1160px;
+    text-align: right;
+}
+
+.hero-text {
+    text-align: right;
+}
+
+.eyebrow {
+    display: inline-block;
+    background: var(--green-light);
+    color: #53745d;
+    padding: 6px 14px;
+    border-radius: 30px;
+    font-size: 13px;
+    margin-bottom: 16px;
+}
+
+.hero-text h1 {
+    color: var(--navy);
+    font-size: clamp(30px, 4vw, 46px);
+    line-height: 1.55;
+    margin-bottom: 16px;
+}
+
+.hero-text h1 span {
+    color: var(--green);
+}
+
+.hero-text p {
+    color: var(--muted);
+    font-size: 15px;
+    margin-bottom: 23px;
+}
+
+.hero-actions {
+    justify-content: flex-start;
+}
+
+.hero-note {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 17px;
+}
+
+.hero-card {
+    background: white;
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+}
+
+.book-illustration {
+    min-height: 245px;
+    display: grid;
+    place-items: center;
+    background: #eef2ec;
+    border-radius: 16px;
+    padding: 25px;
+}
+
+.book-page {
+    width: 180px;
+    min-height: 210px;
+    background: #fffdf8;
+    border-right: 5px solid var(--gold);
+    border-radius: 7px;
+    box-shadow: 0 12px 25px rgba(20, 40, 50, 0.12);
+    padding: 25px 18px;
+    text-align: center;
+    transform: rotate(-3deg);
+}
+
+.book-symbol {
+    display: block;
+    font-size: 36px;
+    color: var(--green);
+    margin-bottom: 20px;
+}
+
+.book-page h3 {
+    color: var(--navy);
+    font-size: 17px;
+}
+
+.book-page p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+.hero-card-caption {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 17px;
+}
+
+.hero-card-caption strong {
+    color: var(--navy);
+}
+
+.hero-card-caption span {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.book-section {
+    padding-top: 55px;
+}
+
+.upload-card {
+    text-align: center;
+}
+
+.upload-icon {
+    width: 55px;
+    height: 55px;
+    margin: 0 auto 13px;
+    display: grid;
+    place-items: center;
+    border-radius: 15px;
+    background: var(--green-light);
+    color: var(--green);
+}
+
+.upload-button {
+    display: inline-flex;
+    padding: 12px 23px;
+    background: var(--navy);
+    color: white;
+    border-radius: 10px;
+    cursor: pointer;
+    margin: 10px 0;
+}
+
+.file-name {
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.upload-card .depth-control {
+    max-width: 400px;
+    margin: 22px auto;
+    text-align: right;
+}
+
+.upload-card > .primary-button {
+    margin-top: 10px;
+}
+
+.features-section {
+    background: #f0f3ee;
+}
+
+.feature-card a {
+    display: inline-block;
+    color: var(--green);
+    font-weight: bold;
+    font-size: 13px;
+    margin-top: 15px;
+}
+
+.about-section {
+    padding-top: 65px;
+    padding-bottom: 65px;
+}
+
+.about-content {
+    max-width: 850px;
+    margin: auto;
+    text-align: center;
+}
+
+.about-content h2 {
+    color: var(--navy);
+    font-size: 30px;
+    margin-bottom: 15px;
+}
+
+.about-content > p {
+    color: var(--muted);
+    line-height: 2;
+}
+
+.learning-points {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+.learning-points span {
+    padding: 9px 15px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    font-size: 13px;
+    color: var(--navy);
+}
+
+.site-footer {
+    background: var(--navy);
+    color: white;
+    padding: 30px 0;
+}
+
+.footer-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+}
+
+.site-footer .brand {
+    color: white;
+}
+
+.site-footer p {
+    color: #d1dce0;
+    font-size: 13px;
+}
+
+.copyright {
+    color: #aebfc6;
+    font-size: 12px;
+}
+
+/* الهاتف */
+
+@media (max-width: 800px) {
+    .hero-content {
+        grid-template-columns: 1fr;
+        gap: 30px;
+    }
+
+    .hero-text {
+        text-align: center;
+    }
+
+    .hero-actions {
+        justify-content: center;
+    }
+
+    .hero-card {
+        max-width: 430px;
+        margin: auto;
+        width: 100%;
+    }
+
+    .header-inner {
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 12px 0;
+    }
+
+    .main-nav {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 12px 17px;
+    }
+
+    .header-button {
+        display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .main-nav {
+        gap: 10px;
+    }
+
+    .main-nav a {
+        font-size: 12px;
+    }
+
+    .hero-text h1 {
+        font-size: 29px;
+    }
+
+    .hero-card {
+        padding: 15px;
+    }
+
+    .book-illustration {
+        min-height: 210px;
+    }
+
+    .book-page {
+        min-height: 180px;
+    }
+
+    .upload-card > .primary-button {
+        width: 100%;
+    }
+}
