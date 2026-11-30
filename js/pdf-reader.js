@@ -309,7 +309,80 @@ document.addEventListener("DOMContentLoaded", async function () {
             // فتح العارض داخل الموقع
 
             elements.frame.src = viewerURL;
+// ========================================
+// ربط دفتر التعلم برقم الكتاب والصفحة
+// ========================================
 
+const notebookButton = document.getElementById(
+    "reader-notebook-button"
+);
+
+if (notebookButton) {
+
+    notebookButton.addEventListener(
+        "click",
+        function (event) {
+
+            event.preventDefault();
+
+            // الصفحة الافتراضية
+            let currentPage = 1;
+
+            try {
+
+                // قراءة عنوان الصفحة داخل عارض PDF.js
+                const viewerHash =
+                    elements.frame.contentWindow.location.hash;
+
+                const hashParameters = new URLSearchParams(
+                    viewerHash.replace(/^#/, "")
+                );
+
+                const pageValue = Number(
+                    hashParameters.get("page")
+                );
+
+                if (
+                    Number.isInteger(pageValue) &&
+                    pageValue > 0
+                ) {
+
+                    currentPage = pageValue;
+
+                }
+
+            } catch (error) {
+
+                console.warn(
+                    "تعذر قراءة رقم الصفحة الحالية:",
+                    error
+                );
+
+            }
+
+            // إنشاء رابط دفتر الكتاب
+            const notebookURL = new URL(
+                "study-notebook.html",
+                window.location.href
+            );
+
+            notebookURL.searchParams.set(
+                "bookId",
+                String(bookId)
+            );
+
+            notebookURL.searchParams.set(
+                "page",
+                String(currentPage)
+            );
+
+            // الانتقال إلى دفتر التعلم
+            window.location.href = notebookURL.href;
+
+        }
+    );
+
+        }
         } catch (error) {
 
             console.error(
