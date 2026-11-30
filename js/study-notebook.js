@@ -1058,14 +1058,37 @@ document.addEventListener("DOMContentLoaded", async function () {
     // ========================================
 
     const bookLoaded =
-        await loadBook();
+    await loadBook();
 
-    if (!bookLoaded) {
-        return;
-    }
+if (!bookLoaded) {
+    return;
+}
 
-    await loadEntries();
 
-    updateContentCounter();
+// ========================================
+// استقبال رقم الصفحة من قارئ PDF
+// ========================================
 
+const notebookParameters = new URLSearchParams(
+    window.location.search
+);
+
+const requestedPage = Number(
+    notebookParameters.get("page")
+);
+
+if (
+    entryPage &&
+    Number.isInteger(requestedPage) &&
+    requestedPage > 0
+) {
+
+    entryPage.value = requestedPage;
+
+}
+
+
+await loadEntries();
+
+updateContentCounter();
 });
