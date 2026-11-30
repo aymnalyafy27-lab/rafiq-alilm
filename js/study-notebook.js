@@ -446,128 +446,126 @@ document.addEventListener("DOMContentLoaded", async function () {
     // 11. CREATE ENTRY CARD
     // ========================================
 
-    function createEntryCard(entry) {
+function createEntryCard(entry) {
 
-        const typeInfo =
-            getEntryTypeInfo(entry.type);
+    const typeInfo =
+        getEntryTypeInfo(entry.type);
 
-        const pageLabel =
-            entry.pageNumber
-                ? "الصفحة " + entry.pageNumber
-                : "";
+    const pageLabel =
+        entry.pageNumber
+            ? "الصفحة " + entry.pageNumber
+            : "";
 
-        const tagsHTML =
-            Array.isArray(entry.tags) &&
-            entry.tags.length > 0
-
-                ? `
-                    <div class="notebook-entry-tags">
-
-                        ${entry.tags.map(function (tag) {
-
-                            return `
-                                <span class="notebook-tag">
-                                    ${escapeHTML(tag)}
-                                </span>
-                            `;
-
-                        }).join("")}
-
-                    </div>
-                `
-
-                : "";
-
-        return `
-
-            <article
-                class="notebook-entry-card"
-                data-entry-id="${entry.id}"
+    // تجهيز رابط العودة إلى موضع الملاحظة في الكتاب
+    const pageLink = entry.pageNumber
+        ? `
+            <a
+                class="notebook-open-page-button"
+                href="pdf-reader.html?bookId=${encodeURIComponent(currentBookId)}&page=${encodeURIComponent(entry.pageNumber)}"
             >
+                فتح الصفحة في الكتاب
+            </a>
+        `
+        : "";
 
-                <div class="notebook-entry-header">
+    const tagsHTML =
+        Array.isArray(entry.tags) &&
+        entry.tags.length > 0
 
-                    <span class="notebook-entry-type">
+            ? `
+                <div class="notebook-entry-tags">
 
-                        ${typeInfo.icon}
+                    ${entry.tags.map(function (tag) {
 
-                        ${escapeHTML(typeInfo.label)}
-
-                    </span>
-
-                    <span class="notebook-entry-date">
-
-                        ${formatDate(entry.updatedAt)}
-
-                    </span>
-
-                </div>
-
-
-                ${
-                    entry.title
-                        ? `
-                            <h3 class="notebook-entry-title">
-
-                                ${escapeHTML(entry.title)}
-
-                            </h3>
-                        `
-                        : ""
-                }
-
-
-                ${
-                    pageLabel
-                        ? `
-                            <span class="notebook-entry-page">
-
-                                📄 ${escapeHTML(pageLabel)}
-
+                        return `
+                            <span class="notebook-tag">
+                                ${escapeHTML(tag)}
                             </span>
-                        `
-                        : ""
-                }
+                        `;
 
-
-                <div class="notebook-entry-content">
-
-                    ${escapeHTML(entry.content)
-                        .replace(/\n/g, "<br>")}
+                    }).join("")}
 
                 </div>
+            `
 
+            : "";
 
-                ${tagsHTML}
+    return `
 
+        <article
+            class="notebook-entry-card"
+            data-entry-id="${entry.id}"
+        >
 
-                <div class="notebook-entry-actions">
+            <div class="notebook-entry-header">
 
-                    <button
-                        type="button"
-                        class="notebook-edit-button"
-                        data-action="edit"
-                        data-id="${entry.id}"
-                    >
-                        تعديل
-                    </button>
+                <span class="notebook-entry-type">
+                    ${typeInfo.icon}
+                    ${escapeHTML(typeInfo.label)}
+                </span>
 
-                    <button
-                        type="button"
-                        class="notebook-delete-button"
-                        data-action="delete"
-                        data-id="${entry.id}"
-                    >
-                        حذف
-                    </button>
+                <span class="notebook-entry-date">
+                    ${formatDate(entry.updatedAt)}
+                </span>
 
-                </div>
+            </div>
 
-            </article>
+            ${
+                entry.title
+                    ? `
+                        <h3 class="notebook-entry-title">
+                            ${escapeHTML(entry.title)}
+                        </h3>
+                    `
+                    : ""
+            }
 
-        `;
+            ${
+                pageLabel
+                    ? `
+                        <span class="notebook-entry-page">
+                            📄 ${escapeHTML(pageLabel)}
+                        </span>
+                    `
+                    : ""
+            }
 
-    }
+            <div class="notebook-entry-content">
+                ${escapeHTML(entry.content)
+                    .replace(/\n/g, "<br>")}
+            </div>
+
+            ${tagsHTML}
+
+            <div class="notebook-entry-actions">
+
+                ${pageLink}
+
+                <button
+                    type="button"
+                    class="notebook-edit-button"
+                    data-action="edit"
+                    data-id="${entry.id}"
+                >
+                    تعديل
+                </button>
+
+                <button
+                    type="button"
+                    class="notebook-delete-button"
+                    data-action="delete"
+                    data-id="${entry.id}"
+                >
+                    حذف
+                </button>
+
+            </div>
+
+        </article>
+
+    `;
+
+}
 
 
     // ========================================
