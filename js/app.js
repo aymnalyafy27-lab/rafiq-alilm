@@ -625,7 +625,125 @@ document.addEventListener("DOMContentLoaded", function () {
     // ========================================
 // فتح الكتاب في قارئ PDF.js
 // ========================================
+// ========================================
+// 9. إنشاء بطاقة الكتاب
+// ========================================
 
+function createBookCard(book) {
+
+    const card = document.createElement("article");
+
+    card.className = "library-book-card";
+
+    const statusText =
+        book.status === "completed"
+            ? "مكتمل"
+            : "قيد الدراسة";
+
+    const safeName = escapeHTML(book.name || "كتاب بدون اسم");
+
+    const safeType = escapeHTML(
+        (book.fileType || "unknown").toUpperCase()
+    );
+
+    const progress = Math.min(
+        100,
+        Math.max(0, Number(book.progress) || 0)
+    );
+
+    card.innerHTML = `
+
+        <div class="library-book-cover">
+
+            <div class="library-book-icon">
+                📚
+            </div>
+
+            <span class="library-book-type">
+                ${safeType}
+            </span>
+
+        </div>
+
+        <div class="library-book-content">
+
+            <h3 class="library-book-title">
+                ${safeName}
+            </h3>
+
+            <p class="library-book-date">
+                أضيف في ${formatDate(book.addedAt)}
+            </p>
+
+            <div class="library-book-status">
+                ${statusText}
+            </div>
+
+            <div class="library-book-progress">
+
+                <div class="progress-track">
+
+                    <div
+                        class="progress-fill"
+                        style="width: ${progress}%"
+                    ></div>
+
+                </div>
+
+                <span>
+                    ${progress}%
+                </span>
+
+            </div>
+
+            <div class="library-book-actions">
+
+                <a
+                    class="book-action-button notebook-open-link"
+                    href="study-notebook.html?bookId=${encodeURIComponent(book.id)}"
+                >
+                    دفتر التعلم
+                </a>
+
+                <button
+                    class="book-action-button open-book-button"
+                    data-id="${book.id}"
+                    ${book.fileType !== "pdf" ? "disabled" : ""}
+                >
+                    ${
+                        book.fileType === "pdf"
+                        ? "فتح الكتاب"
+                        : "قارئ PDF غير متاح"
+                    }
+                </button>
+
+                <button
+                    class="book-action-button complete-book-button"
+                    data-id="${book.id}"
+                >
+                    ${
+                        book.status === "completed"
+                        ? "إعادة إلى الكتب النشطة"
+                        : "تحديد كمكتمل"
+                    }
+                </button>
+
+                <button
+                    class="book-action-button delete-book-button"
+                    data-id="${book.id}"
+                >
+                    حذف
+                </button>
+
+            </div>
+
+        </div>
+
+    `;
+
+    return card;
+
+       }
 
     
 
