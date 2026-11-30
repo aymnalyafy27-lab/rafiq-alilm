@@ -1929,3 +1929,557 @@ button {
     line-height: 1.5;
     font-size: clamp(14px, 2.5vw, 20px);
 }
+/* ==========================================
+   RAFIQ AL-ILM
+   STUDY NOTEBOOK DESIGN
+   ========================================== */
+
+
+/* ==========================================
+   1. NOTEBOOK BASE
+   ========================================== */
+
+.notebook-entry-card,
+.notebook-layout,
+.notebook-entries-panel,
+.notebook-form-panel {
+
+    box-sizing: border-box;
+
+}
+
+.notebook-entry-card * {
+
+    box-sizing: border-box;
+
+}
+
+[hidden] {
+
+    display: none !important;
+
+}
+
+
+/* ==========================================
+   2. NOTEBOOK BOOK INFORMATION
+   ========================================== */
+
+#notebook-book-title {
+
+    color: var(--navy);
+
+    font-weight: 800;
+
+    line-height: 1.8;
+
+}
+
+#notebook-book-meta {
+
+    color: var(--muted);
+
+    font-size: 13px;
+
+    line-height: 1.8;
+
+}
+
+
+/* ==========================================
+   3. NOTEBOOK ERROR
+   ========================================== */
+
+#notebook-error {
+
+    padding: 14px 18px;
+
+    margin: 18px 0;
+
+    background: #fff1f0;
+
+    color: #a83232;
+
+    border: 1px solid #f0c9c9;
+
+    border-radius: 12px;
+
+    line-height: 1.9;
+
+}
+
+
+/* ==========================================
+   4. NOTEBOOK ENTRY CARD
+   ========================================== */
+
+.notebook-entry-card {
+
+    background: var(--white);
+
+    border: 1px solid var(--border);
+
+    border-radius: 16px;
+
+    padding: 20px;
+
+    margin-bottom: 16px;
+
+    box-shadow: 0 3px 12px rgba(23, 53, 72, 0.04);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        border-color 0.2s ease;
+
+}
+
+
+.notebook-entry-card:hover {
+
+    border-color: rgba(35, 112, 93, 0.25);
+
+    box-shadow: 0 7px 20px rgba(23, 53, 72, 0.07);
+
+    transform: translateY(-2px);
+
+}
+
+
+/* ==========================================
+   5. ENTRY HEADER
+   ========================================== */
+
+.notebook-entry-header {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 12px;
+
+    flex-wrap: wrap;
+
+    margin-bottom: 14px;
+
+}
+
+
+.notebook-entry-type {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    gap: 7px;
+
+    background: var(--green-light);
+
+    color: var(--green);
+
+    padding: 7px 12px;
+
+    border-radius: 30px;
+
+    font-size: 13px;
+
+    font-weight: 700;
+
+}
+
+
+.notebook-entry-date {
+
+    color: var(--muted);
+
+    font-size: 12px;
+
+}
+
+
+/* ==========================================
+   6. ENTRY TITLE
+   ========================================== */
+
+.notebook-entry-title {
+
+    color: var(--navy);
+
+    font-size: 18px;
+
+    font-weight: 800;
+
+    line-height: 1.8;
+
+    margin: 0 0 12px;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+/* ==========================================
+   7. PAGE NUMBER
+   ========================================== */
+
+.notebook-entry-page {
+
+    display: inline-block;
+
+    color: var(--muted);
+
+    font-size: 13px;
+
+    background: var(--cream);
+
+    padding: 5px 10px;
+
+    border-radius: 8px;
+
+    margin-bottom: 12px;
+
+}
+
+
+/* ==========================================
+   8. ENTRY CONTENT
+   ========================================== */
+
+.notebook-entry-content {
+
+    color: var(--text);
+
+    font-size: 15px;
+
+    line-height: 2.1;
+
+    overflow-wrap: anywhere;
+
+    white-space: normal;
+
+    margin: 8px 0 16px;
+
+}
+
+
+/* ==========================================
+   9. ENTRY TAGS
+   ========================================== */
+
+.notebook-entry-tags {
+
+    display: flex;
+
+    flex-wrap: wrap;
+
+    gap: 8px;
+
+    margin: 12px 0 18px;
+
+}
+
+
+.notebook-tag {
+
+    display: inline-block;
+
+    background: #f2f5f4;
+
+    color: #52666a;
+
+    border: 1px solid #e1e9e6;
+
+    padding: 5px 10px;
+
+    border-radius: 20px;
+
+    font-size: 12px;
+
+}
+
+
+/* ==========================================
+   10. ENTRY ACTIONS
+   ========================================== */
+
+.notebook-entry-actions {
+
+    display: flex;
+
+    gap: 10px;
+
+    flex-wrap: wrap;
+
+    padding-top: 14px;
+
+    border-top: 1px solid var(--border);
+
+}
+
+
+.notebook-entry-actions button {
+
+    border: 1px solid var(--border);
+
+    background: var(--white);
+
+    border-radius: 9px;
+
+    padding: 9px 17px;
+
+    font-family: inherit;
+
+    font-size: 13px;
+
+    cursor: pointer;
+
+    transition: 0.2s ease;
+
+}
+
+
+.notebook-edit-button {
+
+    color: var(--green);
+
+}
+
+
+.notebook-edit-button:hover {
+
+    background: var(--green-light);
+
+    border-color: var(--green);
+
+}
+
+
+.notebook-delete-button {
+
+    color: #b84b4b;
+
+}
+
+
+.notebook-delete-button:hover {
+
+    background: #fff1f0;
+
+    border-color: #d98b8b;
+
+}
+
+
+/* ==========================================
+   11. NOTEBOOK EMPTY STATES
+   ========================================== */
+
+#notebook-empty,
+#notebook-no-results {
+
+    text-align: center;
+
+    padding: 35px 20px;
+
+    color: var(--muted);
+
+    line-height: 2;
+
+}
+
+
+/* ==========================================
+   12. NOTEBOOK SEARCH
+   ========================================== */
+
+#notebook-search {
+
+    width: 100%;
+
+    max-width: 100%;
+
+    box-sizing: border-box;
+
+    font-family: inherit;
+
+}
+
+
+#entry-type-filter {
+
+    font-family: inherit;
+
+}
+
+
+/* ==========================================
+   13. NOTEBOOK FORM
+   ========================================== */
+
+#entry-form input,
+#entry-form select,
+#entry-form textarea {
+
+    width: 100%;
+
+    max-width: 100%;
+
+    box-sizing: border-box;
+
+    font-family: inherit;
+
+}
+
+
+#entry-form textarea {
+
+    min-height: 150px;
+
+    line-height: 2;
+
+    resize: vertical;
+
+}
+
+
+#entry-form input:focus,
+#entry-form select:focus,
+#entry-form textarea:focus {
+
+    outline: none;
+
+    border-color: var(--green);
+
+    box-shadow: 0 0 0 3px rgba(35, 112, 93, 0.08);
+
+}
+
+
+/* ==========================================
+   14. CONTENT COUNTER
+   ========================================== */
+
+#content-counter {
+
+    color: var(--muted);
+
+    font-size: 12px;
+
+}
+
+
+/* ==========================================
+   15. FORM BUTTONS
+   ========================================== */
+
+#entry-submit,
+#entry-cancel {
+
+    font-family: inherit;
+
+    cursor: pointer;
+
+    transition: 0.2s ease;
+
+}
+
+
+#entry-submit:hover {
+
+    filter: brightness(0.95);
+
+}
+
+
+#entry-cancel:hover {
+
+    background: #f3f3f3;
+
+}
+
+
+/* ==========================================
+   16. STATISTICS
+   ========================================== */
+
+#entry-count,
+#note-count,
+#question-count {
+
+    font-weight: 800;
+
+    color: var(--green);
+
+}
+
+
+/* ==========================================
+   17. RESPONSIVE DESIGN
+   ========================================== */
+
+@media (max-width: 768px) {
+
+    .notebook-entry-card {
+
+        padding: 15px;
+
+        border-radius: 13px;
+
+    }
+
+    .notebook-entry-title {
+
+        font-size: 16px;
+
+    }
+
+    .notebook-entry-content {
+
+        font-size: 14px;
+
+        line-height: 2;
+
+    }
+
+    .notebook-entry-actions button {
+
+        flex: 1;
+
+        min-width: 90px;
+
+    }
+
+    .notebook-entry-header {
+
+        align-items: flex-start;
+
+    }
+
+}
+
+
+@media (max-width: 480px) {
+
+    .notebook-entry-card {
+
+        padding: 13px;
+
+    }
+
+    .notebook-entry-actions {
+
+        gap: 8px;
+
+    }
+
+    .notebook-entry-actions button {
+
+        padding: 9px 10px;
+
+        font-size: 12px;
+
+    }
+
+   }
