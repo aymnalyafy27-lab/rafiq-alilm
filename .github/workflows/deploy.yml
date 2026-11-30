@@ -1,0 +1,61 @@
+
+name: Build and deploy Rafiq Al-Ilm
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Download project files
+        uses: actions/checkout@v6
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Prepare website and PDF.js
+        env:
+          PDFJS_VERSION: 6.5.438
+        run: |
+          set -e
+
+          mkdir -p _site/vendor/pdfjs
+
+          rsync -a \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='_site/' \
+            ./ _site/
+
+          curl -fL --retry 3 --retry-delay 2 \
+            "https://github.com/mozilla/pdf.js/releases/download/v${PDFJS_VERSION}/pdfjs-${PDFJS_VERSION}-dist.zip" \
+            -o /tmp/pdfjs-dist.zip
+
+          unzip -q /tmp/pdfjs-dist.zip \
+            -d _site/vendor/pdfjs
+
+          touch _site/.nojekyll
+
+      - name: Upload website files
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v4
