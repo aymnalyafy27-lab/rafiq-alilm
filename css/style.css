@@ -1910,3 +1910,22 @@ button {
     }
 
 }
+/* =====================================
+   FIX: LONG BOOK TITLES IN STATISTICS
+===================================== */
+
+.library-stat-card {
+    min-width: 0;
+    overflow: hidden;
+}
+
+#last-book {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+    line-height: 1.5;
+    font-size: clamp(14px, 2.5vw, 20px);
+}
