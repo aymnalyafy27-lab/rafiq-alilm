@@ -1,0 +1,439 @@
+
+/*
+ * Rafiq Al-Ilm
+ * Study Notebook Data Manager
+ *
+ * مسؤول عن تخزين وإدارة:
+ * - الملاحظات
+ * - الأسئلة
+ * - الأفكار
+ * - الاقتباسات
+ * - الملخصات
+ * - العلامات المرجعية
+ *
+ * قاعدة البيانات مستقلة عن قاعدة بيانات الكتب.
+ */
+
+(function () {
+  "use strict";
+
+  const DB_NAME = "RafiqAlIlmStudyDatabase";
+  const DB_VERSION = 1;
+  const STORE_NAME = "studyEntries";
+
+  const ENTRY_TYPES = [
+    "note",
+    "question",
+    "idea",
+    "quote",
+    "summary",
+    "bookmark"
+  ];
+
+  let dbPromise = null;
+
+
+  // =========================================
+  // 1. فتح قاعدة البيانات
+  // =========================================
+
+  function openDatabase() {
+    if (dbPromise) {
+      return dbPromise;
+    }
+
+    if (!("indexedDB" in window)) {
+      return Promise.reject(
+        new Error("هذا المتصفح لا يدعم IndexedDB.")
+      );
+    }
+
+    dbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open(
+        DB_NAME,
+        DB_VERSION
+      );
+
+      request.onupgradeneeded = function (event) {
+        const db = event.target.result;
+
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          const store = db.createObjectStore(
+            STORE_NAME,
+            {
+              keyPath: "id",
+              autoIncrement: true
+            }
+          );
+
+          store.createIndex(
+            "bookId",
+            "bookId",
+            { unique: false }
+          );
+
+          store.createIndex(
+            "type",
+            "type",
+            { unique: false }
+          );
+
+          store.createIndex(
+            "updatedAt",
+            "updatedAt",
+            { unique: false }
+          );
+        }
+      };
+
+      request.onsuccess = function () {
+        const db = request.result;
+
+        db.onversionchange = function () {
+          db.close();
+          dbPromise = null;
+        };
+
+        resolve(db);
+      };
+
+      request.onerror = function () {
+        dbPromise = null;
+
+        reject(
+          request.error ||
+          new Error("تعذر فتح قاعدة بيانات دفتر التعلم.")
+        );
+      };
+
+      request.onblocked = function () {
+        dbPromise = null;
+
+        reject(
+          new Error(
+            "قاعدة البيانات مشغولة في نافذة أخرى."
+          )
+        );
+      };
+    });
+
+    return dbPromise;
+  }
+
+
+  // =========================================
+  // 2. تنفيذ طلب داخل معاملة
+  // =========================================
+
+  async function runRequest(mode, requestFactory) {
+    const db = await openDatabase();
+
+    return new Promise((resolve, reject) => {
+      let transaction;
+      let result;
+
+      try {
+        transaction = db.transaction(
+          STORE_NAME,
+          mode
+        );
+
+        const store = transaction.objectStore(
+          STORE_NAME
+        );
+
+        const request = requestFactory(store);
+
+        request.onsuccess = function () {
+          result = request.result;
+        };
+
+        request.onerror = function () {
+          reject(
+            request.error ||
+            new Error("تعذر تنفيذ طلب التخزين.")
+          );
+        };
+
+        transaction.oncomplete = function () {
+          resolve(result);
+        };
+
+        transaction.onerror = function () {
+          reject(
+            transaction.error ||
+            new Error("حدث خطأ أثناء تنفيذ المعاملة.")
+          );
+        };
+
+        transaction.onabort = function () {
+          reject(
+            transaction.error ||
+            new Error("تم إلغاء عملية التخزين.")
+          );
+        };
+
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+
+
+  // =========================================
+  // 3. التحقق من بيانات العنصر
+  // =========================================
+
+  function prepareEntry(entry) {
+    if (!entry || typeof entry !== "object") {
+      throw new Error("بيانات العنصر غير صحيحة.");
+    }
+
+    const validBookId =
+      typeof entry.bookId === "string" &&
+      entry.bookId.trim() !== "";
+
+    const numericBookId =
+      typeof entry.bookId === "number" &&
+      Number.isFinite(entry.bookId);
+
+    if (!validBookId && !numericBookId) {
+      throw new Error("يجب تحديد الكتاب المرتبط بالعنصر.");
+    }
+
+    if (!ENTRY_TYPES.includes(entry.type)) {
+      throw new Error("نوع العنصر غير مدعوم.");
+    }
+
+    let pageNumber = null;
+
+    if (
+      entry.pageNumber !== null &&
+      entry.pageNumber !== undefined &&
+      entry.pageNumber !== ""
+    ) {
+      pageNumber = Number(entry.pageNumber);
+
+      if (
+        !Number.isInteger(pageNumber) ||
+        pageNumber < 1
+      ) {
+        throw new Error("رقم الصفحة غير صحيح.");
+      }
+    }
+
+    if (
+      entry.type === "bookmark" &&
+      pageNumber === null
+    ) {
+      throw new Error(
+        "يجب تحديد رقم الصفحة للعلامة المرجعية."
+      );
+    }
+
+    const now = new Date().toISOString();
+
+    const prepared = {
+      bookId: entry.bookId,
+      type: entry.type,
+
+      title:
+        typeof entry.title === "string"
+          ? entry.title.trim()
+          : "",
+
+      content:
+        typeof entry.content === "string"
+          ? entry.content
+          : "",
+
+      pageNumber: pageNumber,
+
+      tags: Array.isArray(entry.tags)
+        ? [...new Set(
+            entry.tags
+              .filter(tag => typeof tag === "string")
+              .map(tag => tag.trim())
+              .filter(Boolean)
+          )]
+        : [],
+
+      createdAt: entry.createdAt || now,
+      updatedAt: now
+    };
+
+    if (
+      entry.id !== undefined &&
+      (
+        typeof entry.id === "number" ||
+        typeof entry.id === "string"
+      )
+    ) {
+      prepared.id = entry.id;
+    }
+
+    return prepared;
+  }
+
+
+  // =========================================
+  // 4. حفظ عنصر جديد أو تحديث عنصر موجود
+  // =========================================
+
+  async function saveEntry(entry) {
+    const prepared = prepareEntry(entry);
+
+    const id = await runRequest(
+      "readwrite",
+      store => store.put(prepared)
+    );
+
+    return {
+      ...prepared,
+      id: id
+    };
+  }
+
+
+  // =========================================
+  // 5. جلب عنصر واحد بواسطة رقمه
+  // =========================================
+
+  async function getEntry(id) {
+    return runRequest(
+      "readonly",
+      store => store.get(id)
+    );
+  }
+
+
+  // =========================================
+  // 6. جلب جميع عناصر كتاب معين
+  // =========================================
+
+  async function getEntriesByBook(bookId) {
+    const validBookId =
+      (
+        typeof bookId === "string" &&
+        bookId.trim() !== ""
+      ) ||
+      (
+        typeof bookId === "number" &&
+        Number.isFinite(bookId)
+      );
+
+    if (!validBookId) {
+      throw new Error("رقم الكتاب غير صحيح.");
+    }
+
+    const entries = await runRequest(
+      "readonly",
+      store => store
+        .index("bookId")
+        .getAll(bookId)
+    );
+
+    return entries.sort((a, b) => {
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
+  }
+
+
+  // =========================================
+  // 7. حذف عنصر واحد
+  // =========================================
+
+  async function deleteEntry(id) {
+    await runRequest(
+      "readwrite",
+      store => store.delete(id)
+    );
+
+    return true;
+  }
+
+
+  // =========================================
+  // 8. حذف جميع عناصر كتاب معين
+  // =========================================
+
+  async function deleteEntriesByBook(bookId) {
+    const db = await openDatabase();
+
+    return new Promise((resolve, reject) => {
+      let transaction;
+
+      try {
+        transaction = db.transaction(
+          STORE_NAME,
+          "readwrite"
+        );
+
+        const store = transaction.objectStore(
+          STORE_NAME
+        );
+
+        const index = store.index("bookId");
+
+        const request = index.openCursor(
+          IDBKeyRange.only(bookId)
+        );
+
+        request.onsuccess = function () {
+          const cursor = request.result;
+
+          if (cursor) {
+            cursor.delete();
+            cursor.continue();
+          }
+        };
+
+        request.onerror = function () {
+          reject(
+            request.error ||
+            new Error("تعذر حذف عناصر الكتاب.")
+          );
+        };
+
+        transaction.oncomplete = function () {
+          resolve(true);
+        };
+
+        transaction.onerror = function () {
+          reject(
+            transaction.error ||
+            new Error("حدث خطأ أثناء حذف عناصر الكتاب.")
+          );
+        };
+
+        transaction.onabort = function () {
+          reject(
+            transaction.error ||
+            new Error("تم إلغاء عملية الحذف.")
+          );
+        };
+
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+
+
+  // =========================================
+  // 9. إتاحة الوظائف لبقية ملفات الموقع
+  // =========================================
+
+  window.RafiqStudyData = Object.freeze({
+
+    saveEntry,
+    getEntry,
+    getEntriesByBook,
+    deleteEntry,
+    deleteEntriesByBook,
+
+    entryTypes: ENTRY_TYPES
+
+  });
+
+})();
