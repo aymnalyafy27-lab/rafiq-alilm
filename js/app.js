@@ -641,72 +641,35 @@ document.addEventListener("DOMContentLoaded", function () {
 
         card.innerHTML = `
 
-            <div class="library-book-cover">
+            <div class="library-book-actions">
 
-                <div class="library-book-icon">
-                    📚
-                </div>
+    <button
+        class="book-action-button open-book-button"
+        data-id="${book.id}"
+        ${book.fileType !== "pdf" ? "disabled" : ""}
+    >
+        ${book.fileType === "pdf" ? "فتح الكتاب" : "قارئ PDF قريبًا"}
+    </button>
 
-                <span class="library-book-type">
-                    ${safeType}
-                </span>
+    <button
+        class="book-action-button complete-book-button"
+        data-id="${book.id}"
+    >
+        ${
+            book.status === "completed"
+            ? "إعادة إلى الكتب النشطة"
+            : "تحديد كمكتمل"
+        }
+    </button>
 
-            </div>
+    <button
+        class="book-action-button delete-book-button"
+        data-id="${book.id}"
+    >
+        حذف
+    </button>
 
-            <div class="library-book-content">
-
-                <h3 class="library-book-title">
-                    ${safeName}
-                </h3>
-
-                <p class="library-book-date">
-                    أضيف في ${formatDate(book.addedAt)}
-                </p>
-
-                <div class="library-book-status">
-                    ${statusText}
-                </div>
-
-                <div class="library-book-progress">
-
-                    <div class="progress-track">
-
-                        <div
-                            class="progress-fill"
-                            style="width: ${book.progress || 0}%"
-                        ></div>
-
-                    </div>
-
-                    <span>
-                        ${book.progress || 0}%
-                    </span>
-
-                </div>
-
-                <div class="library-book-actions">
-
-                    <button
-                        class="book-action-button complete-book-button"
-                        data-id="${book.id}"
-                    >
-                        ${
-                            book.status === "completed"
-                            ? "إعادة إلى الكتب النشطة"
-                            : "تحديد كمكتمل"
-                        }
-                    </button>
-
-                    <button
-                        class="book-action-button delete-book-button"
-                        data-id="${book.id}"
-                    >
-                        حذف
-                    </button>
-
-                </div>
-
-            </div>
+</div>
 
         `;
 
