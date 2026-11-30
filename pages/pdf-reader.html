@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#173548">
+
+    <title>قارئ الكتاب | رفيق العلم</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+
+        /* =================================
+           PDF READER
+        ================================= */
+
+        .pdf-reader-page {
+            min-height: 100vh;
+            background: #f3f4f1;
+        }
+
+        .reader-header {
+            background: #173548;
+            color: white;
+            padding: 15px;
+        }
+
+        .reader-header-inner {
+            max-width: 1100px;
+            margin: auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .reader-title {
+            font-size: 18px;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+
+        .reader-back-button {
+            color: white;
+            text-decoration: none;
+            background: rgba(255,255,255,0.12);
+            padding: 10px 15px;
+            border-radius: 10px;
+            white-space: nowrap;
+        }
+
+        .reader-toolbar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 15px;
+            background: white;
+            border-bottom: 1px solid #e3e6e2;
+        }
+
+        .reader-toolbar button,
+        .reader-toolbar input {
+            font-family: inherit;
+            padding: 9px 13px;
+            border: 1px solid #dce2dc;
+            border-radius: 9px;
+            background: white;
+            color: #173548;
+        }
+
+        .reader-toolbar button {
+            cursor: pointer;
+        }
+
+        .reader-toolbar button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        #page-number {
+            width: 65px;
+            text-align: center;
+            direction: ltr;
+        }
+
+        .reader-status {
+            text-align: center;
+            padding: 15px;
+            color: #63766a;
+        }
+
+        .pdf-viewer-container {
+            max-width: 1100px;
+            margin: 20px auto;
+            padding: 15px;
+            overflow: auto;
+            text-align: center;
+        }
+
+        #pdf-canvas {
+            display: block;
+            margin: auto;
+            max-width: 100%;
+            height: auto;
+            background: white;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.10);
+        }
+
+        .reader-error {
+            padding: 25px;
+            margin: 20px;
+            background: #fff;
+            color: #a34c4c;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        @media (max-width: 600px) {
+
+            .reader-header-inner {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .reader-title {
+                text-align: center;
+            }
+
+            .reader-back-button {
+                text-align: center;
+            }
+
+            .reader-toolbar {
+                gap: 7px;
+                padding: 10px;
+            }
+
+            .reader-toolbar button {
+                padding: 8px 10px;
+                font-size: 13px;
+            }
+
+            .pdf-viewer-container {
+                padding: 5px;
+                margin: 10px auto;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body class="pdf-reader-page">
+
+    <!-- رأس القارئ -->
+
+    <header class="reader-header">
+
+        <div class="reader-header-inner">
+
+            <div class="reader-title" id="reader-book-title">
+                قارئ رفيق العلم
+            </div>
+
+            <a href="library.html"
+               class="reader-back-button">
+                ← العودة إلى المكتبة
+            </a>
+
+        </div>
+
+    </header>
+
+
+    <!-- أدوات القراءة -->
+
+    <nav class="reader-toolbar">
+
+        <button id="previous-page" disabled>
+            الصفحة السابقة
+        </button>
+
+        <span>
+            الصفحة
+        </span>
+
+        <input
+            type="number"
+            id="page-number"
+            value="1"
+            min="1"
+            disabled
+        >
+
+        <span id="total-pages">
+            / --
+        </span>
+
+        <button id="next-page" disabled>
+            الصفحة التالية
+        </button>
+
+        <button id="zoom-out" disabled>
+            −
+        </button>
+
+        <button id="zoom-in" disabled>
+            +
+        </button>
+
+    </nav>
+
+
+    <!-- حالة القارئ -->
+
+    <div class="reader-status"
+         id="reader-status">
+
+        جارٍ تجهيز قارئ الكتاب...
+
+    </div>
+
+
+    <!-- مساحة عرض PDF -->
+
+    <main class="pdf-viewer-container">
+
+        <canvas id="pdf-canvas"></canvas>
+
+    </main>
+
+
+    <!-- مكتبة PDF.js -->
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <!-- كود قارئنا -->
+
+    <script src="../js/pdf-reader.js"></script>
+
+</body>
+
+</html>
