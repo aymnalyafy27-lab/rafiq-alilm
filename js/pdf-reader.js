@@ -214,31 +214,46 @@ document.addEventListener("DOMContentLoaded", async function () {
     // 8. إعداد رابط العارض الكامل
     // ========================================
 
-    function createViewerURL(blobURL) {
+    
+function createViewerURL(blobURL) {
 
-        /*
-         * العارض الرسمي موجود داخل:
-         * vendor/pdfjs/web/viewer.html
-         *
-         * نمرر إليه رابط الكتاب المؤقت.
-         */
+    // قراءة رقم الصفحة المطلوب من رابط الموقع
+    const parameters = new URLSearchParams(
+        window.location.search
+    );
 
-        const viewerURL = new URL(
-            "../vendor/pdfjs/web/viewer.html",
-            window.location.href
-        );
+    const requestedPage = Number(
+        parameters.get("page")
+    );
 
-        viewerURL.searchParams.set(
-            "file",
-            blobURL
-        );
+    // التحقق من صحة رقم الصفحة
+    const initialPage =
+        Number.isInteger(requestedPage) &&
+        requestedPage > 0
+            ? requestedPage
+            : 1;
 
-        viewerURL.hash =
-            "page=1&zoom=page-width";
+    // تجهيز رابط عارض PDF.js
+    const viewerURL = new URL(
+        "../vendor/pdfjs/web/viewer.html",
+        window.location.href
+    );
 
-        return viewerURL.href;
+    // تمرير ملف الكتاب
+    viewerURL.searchParams.set(
+        "file",
+        blobURL
+    );
 
-    }
+    // فتح الصفحة المطلوبة
+    viewerURL.hash =
+        "page=" + initialPage +
+        "&zoom=page-width";
+
+    return viewerURL.href;
+
+}
+
 
     // ========================================
     // 9. تشغيل القارئ
