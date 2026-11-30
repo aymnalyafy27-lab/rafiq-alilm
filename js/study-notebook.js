@@ -11,7 +11,10 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     const notebookBookTitle =
         document.getElementById("notebook-book-title");
-
+   
+    const notebookOpenBookButton =
+    document.getElementById("notebook-open-book-button");
+   
     const notebookBookMeta =
         document.getElementById("notebook-book-meta");
 
@@ -366,7 +369,43 @@ document.addEventListener("DOMContentLoaded", async function () {
         notebookBookMeta.textContent =
             "دفتر التعلم الخاص بهذا الكتاب · " +
             formatDate(currentBook.addedAt);
+// ========================================
+// إعداد زر العودة إلى الكتاب
+// ========================================
 
+if (notebookOpenBookButton) {
+
+    const requestedPage = Number(
+        urlParams.get("page")
+    );
+
+    const pageNumber =
+        Number.isInteger(requestedPage) &&
+        requestedPage > 0
+            ? requestedPage
+            : 1;
+
+    const readerURL = new URL(
+        "pdf-reader.html",
+        window.location.href
+    );
+
+    readerURL.searchParams.set(
+        "bookId",
+        String(currentBookId)
+    );
+
+    readerURL.searchParams.set(
+        "page",
+        String(pageNumber)
+    );
+
+    notebookOpenBookButton.href =
+        readerURL.href;
+
+    notebookOpenBookButton.hidden = false;
+
+}
         document.title =
             "دفتر تعلم: " +
             (currentBook.name || "كتاب") +
