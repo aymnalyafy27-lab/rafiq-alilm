@@ -888,7 +888,29 @@ document.addEventListener("DOMContentLoaded", function () {
             async function (event) {
 
                 const target = event.target;
+// ========================================
+// فتح الكتاب في قارئ PDF.js
+// ========================================
 
+const openButton = target.closest(".open-book-button");
+
+if (openButton) {
+
+    const requestedBookId = Number(
+        openButton.dataset.id
+    );
+
+    if (!requestedBookId) {
+        return;
+    }
+
+    window.location.href =
+        "pdf-reader.html?bookId=" +
+        encodeURIComponent(requestedBookId);
+
+    return;
+
+}
                 const bookId = Number(
                     target.dataset.id
                 );
