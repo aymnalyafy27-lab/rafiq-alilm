@@ -1,118 +1,98 @@
 
 /* ==========================================
    RAFIQ AL-ILM
-   PDF Reader Engine
-   الملف: js/pdf-reader.js
-========================================== */
+   Advanced PDF Reader Connector
+   ========================================== */
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
+
+    "use strict";
 
     // ========================================
-    // 1. إعدادات قاعدة البيانات
+    // 1. إعدادات النظام
     // ========================================
 
     const DATABASE_NAME = "RafiqAlIlmDatabase";
     const DATABASE_VERSION = 1;
     const STORE_NAME = "books";
 
-    // ========================================
-    // 2. عناصر صفحة القارئ
-    // ========================================
+    const elements = {
+        frame: document.getElementById("pdfjs-frame"),
+        loading: document.getElementById("reader-loading"),
+        loadingTitle: document.getElementById("loading-title"),
+        loadingDescription: document.getElementById("loading-description"),
+        bookTitle: document.getElementById("reader-book-title")
+    };
 
-    const canvas = document.getElementById("pdf-canvas");
-
-    const context = canvas
-        ? canvas.getContext("2d")
-        : null;
-
-    const titleElement = document.getElementById(
-        "reader-book-title"
-    );
-
-    const statusElement = document.getElementById(
-        "reader-status"
-    );
-
-    const pageNumberInput = document.getElementById(
-        "page-number"
-    );
-
-    const totalPagesElement = document.getElementById(
-        "total-pages"
-    );
-
-    const previousButton = document.getElementById(
-        "previous-page"
-    );
-
-    const nextButton = document.getElementById(
-        "next-page"
-    );
-
-    const zoomInButton = document.getElementById(
-        "zoom-in"
-    );
-
-    const zoomOutButton = document.getElementById(
-        "zoom-out"
-    );
+    let database = null;
+    let bookObjectURL = null;
 
     // ========================================
-    // 3. متغيرات القارئ
+    // 2. التحقق من عناصر الصفحة
     // ========================================
 
-    let pdfDocument = null;
-
-    let currentPage = 1;
-
-    let zoomLevel = 1;
-
-    let currentRenderTask = null;
-
-    const MIN_ZOOM = 0.6;
-    const MAX_ZOOM = 2.5;
-    const ZOOM_STEP = 0.2;
+    if (
+        !elements.frame ||
+        !elements.loading ||
+        !elements.bookTitle
+    ) {
+        console.error("عناصر قارئ PDF غير مكتملة.");
+        return;
+    }
 
     // ========================================
-    // 4. عرض رسائل الحالة
+    // 3. عرض رسائل التحميل
     // ========================================
 
-    function showStatus(message) {
+    function showLoading(title, description) {
 
-        if (statusElement) {
+        elements.loading.hidden = false;
 
-            statusElement.textContent = message;
+        elements.loadingTitle.textContent = title;
 
-        }
+        elements.loadingDescription.textContent =
+            description;
 
     }
 
     function showError(message) {
 
-        showStatus(message);
+        showLoading(
+            "تعذر فتح الكتاب",
+            message
+        );
 
-        if (canvas) {
-
-            canvas.style.display = "none";
-
-        }
+        elements.loading.classList.add("error-message");
 
     }
 
     // ========================================
-    // 5. قراءة رقم الكتاب من الرابط
+    // 4. قراءة رقم الكتاب من الرابط
     // ========================================
 
-    const urlParameters = new URLSearchParams(
+    const parameters = new URLSearchParams(
         window.location.search
     );
 
     const bookId = Number(
-        urlParameters.get("bookId")
+        parameters.get("bookId")
     );
 
+    if (
+        !Number.isSafeInteger(bookId) ||
+        bookId <= 0
+    ) {
+
+        showError(
+            "لم يتم تحديد كتاب صحيح. ارجع إلى المكتبة وافتح الكتاب منها."
+        );
+
+        return;
+
+    }
+
     // ========================================
-    // 6. فتح قاعدة البيانات
+    // 5. فتح قاعدة البيانات
     // ========================================
 
     function openDatabase() {
@@ -122,7 +102,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!window.indexedDB) {
 
                 reject(
-                    new Error("المتصفح لا يدعم IndexedDB.")
+                    new Error("IndexedDB غير مدعوم في هذا المتصفح.")
                 );
 
                 return;
@@ -151,7 +131,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // ========================================
-    // 7. الحصول على الكتاب باستخدام رقمه
+    // 6. استرجاع الكتاب
     // ========================================
 
     function getBook(db, id) {
@@ -186,176 +166,160 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // ========================================
-    // 8. تحديث أدوات التنقل
+    // 7. التحقق من ملف الكتاب
     // ========================================
 
-    function updateNavigation() {
+    function validateBook(book) {
 
-        if (!pdfDocument) {
-            return;
+        if (!book) {
+
+            throw new Error(
+                "لم يتم العثور على الكتاب في مكتبتك."
+            );
+
         }
 
-        pageNumberInput.value = currentPage;
+        if (!book.file) {
 
-        totalPagesElement.textContent =
-            "/ " + pdfDocument.numPages;
+            throw new Error(
+                "بيانات الكتاب موجودة، لكن الملف غير محفوظ."
+            );
 
-        previousButton.disabled =
-            currentPage <= 1;
+        }
 
-        nextButton.disabled =
-            currentPage >= pdfDocument.numPages;
+        if (
+            book.fileType !== "pdf" &&
+            !book.name.toLowerCase().endsWith(".pdf")
+        ) {
 
-        pageNumberInput.max =
-            pdfDocument.numPages;
+            throw new Error(
+                "هذه النسخة من القارئ مخصصة لملفات PDF."
+            );
+
+        }
+
+        if (!(book.file instanceof Blob)) {
+
+            throw new Error(
+                "صيغة الملف المحفوظ غير صالحة للقراءة."
+            );
+
+        }
+
+        return true;
 
     }
 
-    function enableControls() {
+    // ========================================
+    // 8. إعداد رابط العارض الكامل
+    // ========================================
 
-        pageNumberInput.disabled = false;
-        zoomInButton.disabled = false;
-        zoomOutButton.disabled = false;
+    function createViewerURL(blobURL) {
 
-        updateNavigation();
+        /*
+         * العارض الرسمي موجود داخل:
+         * vendor/pdfjs/web/viewer.html
+         *
+         * نمرر إليه رابط الكتاب المؤقت.
+         */
+
+        const viewerURL = new URL(
+            "../vendor/pdfjs/web/viewer.html",
+            window.location.href
+        );
+
+        viewerURL.searchParams.set(
+            "file",
+            blobURL
+        );
+
+        viewerURL.hash =
+            "page=1&zoom=page-width";
+
+        return viewerURL.href;
 
     }
 
     // ========================================
-    // 9. رسم صفحة PDF
+    // 9. تشغيل القارئ
     // ========================================
 
-    async function renderPage(pageNumber) {
-
-        if (!pdfDocument) {
-            return;
-        }
+    async function startReader() {
 
         try {
 
-            // إيقاف عملية الرسم السابقة إن وجدت
-
-            if (currentRenderTask) {
-
-                try {
-
-                    currentRenderTask.cancel();
-
-                } catch (error) {
-
-                    console.log(error);
-
-                }
-
-                currentRenderTask = null;
-
-            }
-
-            showStatus(
-                "جارٍ تحميل الصفحة " + pageNumber + "..."
+            showLoading(
+                "جارٍ استرجاع كتابك",
+                "نبحث عن الملف المحفوظ في مكتبتك المحلية."
             );
 
-            const page = await pdfDocument.getPage(
-                pageNumber
+            // فتح قاعدة البيانات
+
+            database = await openDatabase();
+
+            const book = await getBook(
+                database,
+                bookId
             );
 
-            // تحديد حجم العرض المناسب
+            database.close();
 
-            const baseViewport = page.getViewport({
-                scale: 1
-            });
+            database = null;
 
-            const container = document.querySelector(
-                ".pdf-viewer-container"
+            // التأكد من سلامة الملف
+
+            validateBook(book);
+
+            // عرض اسم الكتاب
+
+            elements.bookTitle.textContent =
+                book.name;
+
+            showLoading(
+                "جارٍ تجهيز قارئ PDF",
+                "نعد الكتاب للعرض داخل رفيق العلم."
             );
 
-            const containerWidth =
-                container.clientWidth || window.innerWidth;
+            // إنشاء رابط مؤقت من الملف المحفوظ
 
-            const availableWidth = Math.max(
-                250,
-                containerWidth - 30
+            bookObjectURL = URL.createObjectURL(
+                book.file
             );
 
-            const fitScale = Math.min(
-                1.5,
-                availableWidth / baseViewport.width
+            // تجهيز رابط PDF.js الكامل
+
+            const viewerURL = createViewerURL(
+                bookObjectURL
             );
 
-            const finalScale = fitScale * zoomLevel;
+            // انتظار تحميل العارض
 
-            const viewport = page.getViewport({
-                scale: finalScale
-            });
+            elements.frame.addEventListener(
+                "load",
+                function () {
 
-            // إعداد دقة العرض
+                    elements.frame.hidden = false;
 
-            const outputScale = Math.min(
-                window.devicePixelRatio || 1,
-                2
+                    elements.loading.hidden = true;
+
+                },
+                { once: true }
             );
 
-            canvas.width = Math.floor(
-                viewport.width * outputScale
-            );
+            // فتح العارض داخل الموقع
 
-            canvas.height = Math.floor(
-                viewport.height * outputScale
-            );
-
-            canvas.style.width =
-                Math.floor(viewport.width) + "px";
-
-            canvas.style.height =
-                Math.floor(viewport.height) + "px";
-
-            context.setTransform(
-                outputScale,
-                0,
-                0,
-                outputScale,
-                0,
-                0
-            );
-
-            // رسم الصفحة
-
-            currentRenderTask = page.render({
-
-                canvasContext: context,
-
-                viewport: viewport
-
-            });
-
-            await currentRenderTask.promise;
-
-            currentRenderTask = null;
-
-            currentPage = pageNumber;
-
-            updateNavigation();
-
-            showStatus(
-                "الصفحة " + currentPage +
-                " من " + pdfDocument.numPages
-            );
-
-            canvas.style.display = "block";
+            elements.frame.src = viewerURL;
 
         } catch (error) {
 
-            if (
-                error.name ===
-                "RenderingCancelledException"
-            ) {
-                return;
-            }
-
-            console.error(error);
+            console.error(
+                "PDF Reader Error:",
+                error
+            );
 
             showError(
-                "حدث خطأ أثناء عرض الصفحة. حاول إعادة تحميلها."
+                error.message ||
+                "حدث خطأ غير متوقع أثناء فتح الكتاب."
             );
 
         }
@@ -363,144 +327,28 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // ========================================
-    // 10. فتح الكتاب وعرضه
+    // 10. تنظيف الرابط المؤقت
     // ========================================
 
-    async function loadBook() {
-
-        try {
-
-            if (!bookId || !Number.isSafeInteger(bookId)) {
-
-                showError(
-                    "لم يتم تحديد كتاب صحيح. ارجع إلى المكتبة وافتح الكتاب من هناك."
-                );
-
-                return;
-
-            }
-
-            if (typeof pdfjsLib === "undefined") {
-
-                showError(
-                    "تعذر تحميل مكتبة PDF.js. تحقق من اتصال الإنترنت ثم أعد فتح الصفحة."
-                );
-
-                return;
-
-            }
-
-            if (!canvas || !context) {
-
-                showError(
-                    "تعذر العثور على مساحة عرض الكتاب."
-                );
-
-                return;
-
-            }
-
-            showStatus(
-                "جارٍ الوصول إلى الكتاب المحفوظ..."
-            );
-
-            const db = await openDatabase();
-
-            let book;
-
-            try {
-
-                book = await getBook(db, bookId);
-
-            } finally {
-
-                db.close();
-
-            }
-
-            if (!book) {
-
-                showError(
-                    "لم نعثر على هذا الكتاب في مكتبتك. ربما تم حذفه."
-                );
-
-                return;
-
-            }
-
-            if (!book.file) {
-
-                showError(
-                    "بيانات الكتاب موجودة، لكن الملف نفسه غير محفوظ."
-                );
-
-                return;
-
-            }
-
-            if (book.fileType !== "pdf") {
-
-                showError(
-                    "قارئ هذه النسخة يدعم PDF فقط. دعم DOCX وEPUB سيأتي لاحقًا."
-                );
-
-                return;
-
-            }
-
-            titleElement.textContent = book.name;
-
-            showStatus(
-                "جارٍ تجهيز صفحات الكتاب..."
-            );
-
-            const fileData = await book.file.arrayBuffer();
-
-            pdfjsLib.GlobalWorkerOptions.workerSrc =
-                "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-            const loadingTask = pdfjsLib.getDocument({
-
-                data: fileData
-
-            });
-
-            pdfDocument = await loadingTask.promise;
-
-            currentPage = 1;
-
-            enableControls();
-
-            await renderPage(1);
-
-            console.log(
-                "تم تحميل الكتاب بنجاح:",
-                book.name
-            );
-
-        } catch (error) {
-
-            console.error(error);
-
-            showError(
-                "تعذر فتح الكتاب. تحقق من سلامة ملف PDF واتصال الإنترنت."
-            );
-
-        }
-
-    }
-
-    // ========================================
-    // 11. الصفحة السابقة
-    // ========================================
-
-    previousButton.addEventListener(
-        "click",
+    window.addEventListener(
+        "pagehide",
         function () {
 
-            if (currentPage > 1) {
+            if (bookObjectURL) {
 
-                renderPage(currentPage - 1);
+                URL.revokeObjectURL(
+                    bookObjectURL
+                );
+
+                bookObjectURL = null;
+
+            }
+
+            if (database) {
+
+                database.close();
+
+                database = null;
 
             }
 
@@ -508,102 +356,9 @@ document.addEventListener("DOMContentLoaded", function () {
     );
 
     // ========================================
-    // 12. الصفحة التالية
+    // 11. تشغيل النظام
     // ========================================
 
-    nextButton.addEventListener(
-        "click",
-        function () {
-
-            if (
-                pdfDocument &&
-                currentPage < pdfDocument.numPages
-            ) {
-
-                renderPage(currentPage + 1);
-
-            }
-
-        }
-    );
-
-    // ========================================
-    // 13. الانتقال إلى صفحة محددة
-    // ========================================
-
-    pageNumberInput.addEventListener(
-        "change",
-        function () {
-
-            if (!pdfDocument) {
-                return;
-            }
-
-            let requestedPage = Number(
-                this.value
-            );
-
-            requestedPage = Math.max(
-                1,
-                Math.min(
-                    pdfDocument.numPages,
-                    Math.floor(requestedPage)
-                )
-            );
-
-            renderPage(requestedPage);
-
-        }
-    );
-
-    // ========================================
-    // 14. التكبير
-    // ========================================
-
-    zoomInButton.addEventListener(
-        "click",
-        function () {
-
-            if (zoomLevel < MAX_ZOOM) {
-
-                zoomLevel = Math.min(
-                    MAX_ZOOM,
-                    zoomLevel + ZOOM_STEP
-                );
-
-                renderPage(currentPage);
-
-            }
-
-        }
-    );
-
-    // ========================================
-    // 15. التصغير
-    // ========================================
-
-    zoomOutButton.addEventListener(
-        "click",
-        function () {
-
-            if (zoomLevel > MIN_ZOOM) {
-
-                zoomLevel = Math.max(
-                    MIN_ZOOM,
-                    zoomLevel - ZOOM_STEP
-                );
-
-                renderPage(currentPage);
-
-            }
-
-        }
-    );
-
-    // ========================================
-    // 16. بدء تشغيل قارئ PDF
-    // ========================================
-
-    loadBook();
+    await startReader();
 
 });
