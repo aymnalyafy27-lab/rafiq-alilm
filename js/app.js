@@ -622,60 +622,29 @@ document.addEventListener("DOMContentLoaded", function () {
     // 9. إنشاء بطاقة الكتاب
     // ========================================
 
-    function createBookCard(book) {
+    // ========================================
+// فتح الكتاب في قارئ PDF.js
+// ========================================
 
-        const card = document.createElement("article");
+const openButton = target.closest(".open-book-button");
 
-        card.className = "library-book-card";
+if (openButton) {
 
-        const statusText =
-            book.status === "completed"
-                ? "مكتمل"
-                : "قيد الدراسة";
+    const requestedBookId = Number(
+        openButton.dataset.id
+    );
 
-        const safeName = escapeHTML(book.name);
-
-        const safeType = escapeHTML(
-            book.fileType.toUpperCase()
-        );
-
-        card.innerHTML = `
-
-            <div class="library-book-actions">
-
-    <button
-        class="book-action-button open-book-button"
-        data-id="${book.id}"
-        ${book.fileType !== "pdf" ? "disabled" : ""}
-    >
-        ${book.fileType === "pdf" ? "فتح الكتاب" : "قارئ PDF قريبًا"}
-    </button>
-
-    <button
-        class="book-action-button complete-book-button"
-        data-id="${book.id}"
-    >
-        ${
-            book.status === "completed"
-            ? "إعادة إلى الكتب النشطة"
-            : "تحديد كمكتمل"
-        }
-    </button>
-
-    <button
-        class="book-action-button delete-book-button"
-        data-id="${book.id}"
-    >
-        حذف
-    </button>
-
-</div>
-
-        `;
-
-        return card;
-
+    if (!requestedBookId) {
+        return;
     }
+
+    window.location.href =
+        "pdf-reader.html?bookId=" +
+        encodeURIComponent(requestedBookId);
+
+    return;
+
+}
 
 
     // ========================================
