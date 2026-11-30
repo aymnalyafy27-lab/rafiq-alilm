@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#173548">
+
+    <meta name="description"
+          content="دفتر التعلم الشخصي في رفيق العلم. احفظ ملاحظاتك وأسئلتك وأفكارك من الكتب.">
+
+    <title>دفتر التعلم | رفيق العلم</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+</head>
+
+<body>
+
+    <!-- رأس الموقع -->
+
+    <header class="site-header">
+
+        <div class="container header-inner">
+
+            <a href="../index.html" class="brand">
+                <span class="brand-icon">ر</span>
+                <span>رفيق العلم</span>
+            </a>
+
+            <nav class="main-nav">
+
+                <a href="../index.html">الرئيسية</a>
+
+                <a href="library.html">المكتبة</a>
+
+                <a href="book-studio.html">شرح الكتب</a>
+
+                <a href="study-notebook.html" class="active">
+                    دفتر التعلم
+                </a>
+
+            </nav>
+
+        </div>
+
+    </header>
+
+
+    <main>
+
+        <!-- مقدمة دفتر التعلم -->
+
+        <section class="notebook-hero">
+
+            <div class="container">
+
+                <span class="eyebrow">
+                    مساحتك الشخصية للمعرفة
+                </span>
+
+                <h1>دفتر التعلم</h1>
+
+                <p>
+                    لا تدع الأفكار المهمة تضيع بعد القراءة.
+                    احفظ ملاحظاتك وأسئلتك وأفكارك،
+                    واجمع ما تتعلمه من كتبك في مكان واحد.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- معلومات الكتاب -->
+
+        <section class="notebook-section">
+
+            <div class="container">
+
+                <div class="notebook-book-card">
+
+                    <div class="notebook-book-icon">
+                        📖
+                    </div>
+
+                    <div class="notebook-book-info">
+
+                        <span class="notebook-book-label">
+                            دفتر الكتاب
+                        </span>
+
+                        <h2 id="notebook-book-title">
+                            جارٍ تحميل الكتاب...
+                        </h2>
+
+                        <p id="notebook-book-meta">
+                            يتم تحميل معلومات الكتاب.
+                        </p>
+
+                    </div>
+
+                    <a href="library.html"
+                       class="notebook-back-button">
+
+                        العودة إلى المكتبة
+
+                    </a>
+
+                </div>
+
+
+                <!-- تنبيه عند عدم تحديد كتاب -->
+
+                <div
+                    id="notebook-error"
+                    class="notebook-error"
+                    hidden>
+
+                    لم يتم تحديد كتاب لهذا الدفتر.
+                    ارجع إلى المكتبة واختر كتابًا أولًا.
+
+                </div>
+
+
+                <!-- لوحة التحكم -->
+
+                <div class="notebook-layout">
+
+                    <!-- نموذج إضافة عنصر -->
+
+                    <section class="notebook-editor">
+
+                        <div class="notebook-section-heading">
+
+                            <div>
+                                <h2 id="editor-heading">
+                                    أضف إلى دفتر التعلم
+                                </h2>
+
+                                <p>
+                                    سجّل المعرفة التي تريد الاحتفاظ بها.
+                                </p>
+                            </div>
+
+                            <span class="notebook-editor-icon">
+                                ✍️
+                            </span>
+
+                        </div>
+
+
+                        <form id="entry-form">
+
+                            <!-- نوع العنصر -->
+
+                            <div class="notebook-field">
+
+                                <label for="entry-type">
+                                    نوع الإضافة
+                                </label>
+
+                                <select
+                                    id="entry-type"
+                                    name="type"
+                                    required>
+
+                                    <option value="note">
+                                        ملاحظة
+                                    </option>
+
+                                    <option value="question">
+                                        سؤال
+                                    </option>
+
+                                    <option value="idea">
+                                        فكرة
+                                    </option>
+
+                                    <option value="quote">
+                                        اقتباس
+                                    </option>
+
+                                    <option value="summary">
+                                        ملخص شخصي
+                                    </option>
+
+                                    <option value="bookmark">
+                                        علامة مرجعية
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+
+                            <!-- عنوان العنصر -->
+
+                            <div class="notebook-field">
+
+                                <label for="entry-title">
+                                    العنوان
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="entry-title"
+                                    name="title"
+                                    maxlength="180"
+                                    placeholder="اكتب عنوانًا يعبّر عن المحتوى...">
+
+                            </div>
+
+
+                            <!-- رقم الصفحة -->
+
+                            <div class="notebook-field">
+
+                                <label for="entry-page">
+                                    رقم الصفحة إن وجد
+                                </label>
+
+                                <input
+                                    type="number"
+                                    id="entry-page"
+                                    name="pageNumber"
+                                    min="1"
+                                    placeholder="مثلاً: 35">
+
+                                <small>
+                                    يساعدك ذلك على العودة إلى موضع المعلومة في الكتاب.
+                                </small>
+
+                            </div>
+
+
+                            <!-- المحتوى -->
+
+                            <div class="notebook-field">
+
+                                <label for="entry-content">
+                                    المحتوى
+                                </label>
+
+                                <textarea
+                                    id="entry-content"
+                                    name="content"
+                                    rows="7"
+                                    maxlength="20000"
+                                    placeholder="اكتب ملاحظتك أو سؤالك أو الفكرة التي تريد الاحتفاظ بها..."
+                                    required></textarea>
+
+                                <small id="content-counter">
+                                    0 / 20000
+                                </small>
+
+                            </div>
+
+
+                            <!-- التصنيفات -->
+
+                            <div class="notebook-field">
+
+                                <label for="entry-tags">
+                                    التصنيفات والكلمات المفتاحية
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="entry-tags"
+                                    name="tags"
+                                    placeholder="مثلاً: مهم، مراجعة، الفصل الأول">
+
+                                <small>
+                                    افصل بين الكلمات باستخدام الفاصلة.
+                                </small>
+
+                            </div>
+
+
+                            <!-- أزرار النموذج -->
+
+                            <div class="notebook-form-actions">
+
+                                <button
+                                    type="submit"
+                                    id="entry-submit"
+                                    class="primary-button">
+
+                                    حفظ في دفتر التعلم
+
+                                </button>
+
+                                <button
+                                    type="button"
+                                    id="entry-cancel"
+                                    class="secondary-button"
+                                    hidden>
+
+                                    إلغاء التعديل
+
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </section>
+
+
+                    <!-- عرض محتويات الدفتر -->
+
+                    <section class="notebook-entries">
+
+                        <div class="notebook-section-heading">
+
+                            <div>
+                                <h2>ما حفظته من الكتاب</h2>
+
+                                <p>
+                                    ملاحظاتك وأفكارك وأسئلتك في مكان واحد.
+                                </p>
+                            </div>
+
+                        </div>
+
+
+                        <!-- إحصائيات الدفتر -->
+
+                        <div class="notebook-statistics">
+
+                            <div class="notebook-stat">
+
+                                <span>إجمالي العناصر</span>
+
+                                <strong id="entry-count">
+                                    0
+                                </strong>
+
+                            </div>
+
+                            <div class="notebook-stat">
+
+                                <span>الملاحظات</span>
+
+                                <strong id="note-count">
+                                    0
+                                </strong>
+
+                            </div>
+
+                            <div class="notebook-stat">
+
+                                <span>الأسئلة</span>
+
+                                <strong id="question-count">
+                                    0
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- البحث والتصفية -->
+
+                        <div class="notebook-toolbar">
+
+                            <input
+                                type="search"
+                                id="notebook-search"
+                                placeholder="ابحث في دفتر التعلم..."
+                                aria-label="البحث في الملاحظات">
+
+                            <select
+                                id="entry-type-filter"
+                                aria-label="تصفية عناصر الدفتر">
+
+                                <option value="all">
+                                    جميع العناصر
+                                </option>
+
+                                <option value="note">
+                                    الملاحظات
+                                </option>
+
+                                <option value="question">
+                                    الأسئلة
+                                </option>
+
+                                <option value="idea">
+                                    الأفكار
+                                </option>
+
+                                <option value="quote">
+                                    الاقتباسات
+                                </option>
+
+                                <option value="summary">
+                                    الملخصات
+                                </option>
+
+                                <option value="bookmark">
+                                    العلامات المرجعية
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- العناصر المحفوظة -->
+
+                        <div
+                            id="notebook-entries-list"
+                            class="notebook-entries-list">
+
+                        </div>
+
+
+                        <!-- حالة الدفتر الفارغ -->
+
+                        <div
+                            id="notebook-empty"
+                            class="notebook-empty"
+                            hidden>
+
+                            <div class="notebook-empty-icon">
+                                📚
+                            </div>
+
+                            <h3>
+                                ابدأ ببناء معرفتك
+                            </h3>
+
+                            <p>
+                                لم تحفظ أي شيء من هذا الكتاب بعد.
+                                أضف أول ملاحظة أو فكرة أو سؤال.
+                            </p>
+
+                        </div>
+
+
+                        <!-- حالة عدم العثور على نتائج -->
+
+                        <div
+                            id="notebook-no-results"
+                            class="notebook-empty"
+                            hidden>
+
+                            <div class="notebook-empty-icon">
+                                🔎
+                            </div>
+
+                            <h3>
+                                لم نعثر على نتائج
+                            </h3>
+
+                            <p>
+                                جرّب تغيير كلمة البحث أو نوع العنصر.
+                            </p>
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- تذييل الموقع -->
+
+    <footer class="site-footer">
+
+        <div class="container footer-content">
+
+            <a href="../index.html" class="brand">
+
+                <span class="brand-icon">ر</span>
+
+                <span>رفيق العلم</span>
+
+            </a>
+
+            <p>
+                طريقك إلى الفهم العميق والمعرفة.
+            </p>
+
+            <span class="copyright">
+                © 2026 رفيق العلم
+            </span>
+
+        </div>
+
+    </footer>
+
+
+    <!-- نظام تخزين دفتر التعلم -->
+
+    <script src="../js/study-data.js"></script>
+
+    <!-- وظائف واجهة دفتر التعلم -->
+
+    <script src="../js/study-notebook.js"></script>
+
+</body>
+
+</html>
