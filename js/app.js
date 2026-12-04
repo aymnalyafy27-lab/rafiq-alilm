@@ -17,6 +17,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function openDatabase() {
 
+        if (database) {
+            return Promise.resolve(database);
+        }
+
         return new Promise(function (resolve, reject) {
 
             if (!window.indexedDB) {
@@ -1095,7 +1099,7 @@ if (openButton) {
 
         homeBookInput.addEventListener(
             "change",
-            function () {
+            async function () {
 
                 const file = this.files[0];
 
@@ -1115,11 +1119,46 @@ if (openButton) {
 
                 }
 
-                alert(
-                    "تم اختيار الكتاب: " +
-                    file.name +
-                    "\n\nلإضافته إلى مكتبتك، انتقل إلى صفحة استوديو التعلم."
-                );
+                this.disabled = true;
+
+                try {
+
+                    await openDatabase();
+
+                    await saveBook({
+                        name: file.name,
+                        fileName: file.name,
+                        fileType: file.name
+                            .split(".")
+                            .pop()
+                            .toLowerCase(),
+                        fileSize: file.size,
+                        file: file,
+                        addedAt: new Date().toISOString(),
+                        status: "active",
+                        progress: 0
+                    });
+
+                    alert(
+                        "تمت إضافة الكتاب إلى مكتبتك المحلية على هذا الجهاز."
+                    );
+
+                    window.location.href = "pages/library.html";
+
+                } catch (error) {
+
+                    console.error(error);
+
+                    alert(
+                        "تعذر حفظ الكتاب في المكتبة المحلية. " +
+                        "تحقق من مساحة التخزين وحاول مرة أخرى."
+                    );
+
+                } finally {
+
+                    this.disabled = false;
+
+                }
 
             }
         );

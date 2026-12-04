@@ -21,7 +21,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         loading: document.getElementById("reader-loading"),
         loadingTitle: document.getElementById("loading-title"),
         loadingDescription: document.getElementById("loading-description"),
-        bookTitle: document.getElementById("reader-book-title")
+        bookTitle: document.getElementById("reader-book-title"),
+        studyRoomButton: document.getElementById("reader-study-room-button")
     };
 
     let database = null;
@@ -89,6 +90,11 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         return;
 
+    }
+
+    if (elements.studyRoomButton) {
+        elements.studyRoomButton.href =
+            "study-room.html?bookId=" + encodeURIComponent(bookId);
     }
 
     // ========================================
