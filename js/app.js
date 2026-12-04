@@ -6,225 +6,25 @@
 document.addEventListener("DOMContentLoaded", function () {
 
     // ========================================
-    // 1. إعداد قاعدة البيانات
-    // ========================================
-
-    const DATABASE_NAME = "RafiqAlIlmDatabase";
-    const DATABASE_VERSION = 1;
-    const STORE_NAME = "books";
-
-    let database = null;
-
-    function openDatabase() {
-
-        if (database) {
-            return Promise.resolve(database);
-        }
-
-        return new Promise(function (resolve, reject) {
-
-            if (!window.indexedDB) {
-                reject(new Error("متصفحك لا يدعم قاعدة البيانات المحلية."));
-                return;
-            }
-
-            const request = indexedDB.open(
-                DATABASE_NAME,
-                DATABASE_VERSION
-            );
-
-            request.onupgradeneeded = function (event) {
-
-                const db = event.target.result;
-
-                if (!db.objectStoreNames.contains(STORE_NAME)) {
-
-                    const store = db.createObjectStore(
-                        STORE_NAME,
-                        {
-                            keyPath: "id",
-                            autoIncrement: true
-                        }
-                    );
-
-                    store.createIndex(
-                        "name",
-                        "name",
-                        { unique: false }
-                    );
-
-                    store.createIndex(
-                        "status",
-                        "status",
-                        { unique: false }
-                    );
-
-                    store.createIndex(
-                        "addedAt",
-                        "addedAt",
-                        { unique: false }
-                    );
-
-                }
-
-            };
-
-            request.onsuccess = function () {
-
-                database = request.result;
-
-                resolve(database);
-
-            };
-
-            request.onerror = function () {
-
-                reject(request.error);
-
-            };
-
-        });
-
-    }
-
-
-    // ========================================
-    // 2. حفظ كتاب في قاعدة البيانات
-    // ========================================
-
+    // 1. واجهة قاعدة الكتب المشتركة
+    // تبقى قاعدة RafiqAlIlmDatabase ومخزن books كما هما؛ db.js يملك عمليات التخزين.
     function saveBook(book) {
-
-        return new Promise(function (resolve, reject) {
-
-            const transaction = database.transaction(
-                STORE_NAME,
-                "readwrite"
-            );
-
-            const store = transaction.objectStore(STORE_NAME);
-
-            const request = store.add(book);
-
-            request.onsuccess = function () {
-
-                resolve(request.result);
-
-            };
-
-            request.onerror = function () {
-
-                reject(request.error);
-
-            };
-
-        });
-
+        return window.RafiqDB.addBook(book);
     }
-
-
-    // ========================================
-    // 3. الحصول على جميع الكتب
-    // ========================================
 
     function getAllBooks() {
-
-        return new Promise(function (resolve, reject) {
-
-            const transaction = database.transaction(
-                STORE_NAME,
-                "readonly"
-            );
-
-            const store = transaction.objectStore(STORE_NAME);
-
-            const request = store.getAll();
-
-            request.onsuccess = function () {
-
-                resolve(request.result || []);
-
-            };
-
-            request.onerror = function () {
-
-                reject(request.error);
-
-            };
-
-        });
-
+        return window.RafiqDB.getAllBooks();
     }
-
-
-    // ========================================
-    // 4. حذف كتاب
-    // ========================================
 
     function deleteBook(bookId) {
-
-        return new Promise(function (resolve, reject) {
-
-            const transaction = database.transaction(
-                STORE_NAME,
-                "readwrite"
-            );
-
-            const store = transaction.objectStore(STORE_NAME);
-
-            const request = store.delete(bookId);
-
-            request.onsuccess = function () {
-
-                resolve();
-
-            };
-
-            request.onerror = function () {
-
-                reject(request.error);
-
-            };
-
-        });
-
+        return window.RafiqDB.deleteBook(bookId);
     }
-
-
-    // ========================================
-    // 5. تحديث بيانات كتاب
-    // ========================================
 
     function updateBook(book) {
-
-        return new Promise(function (resolve, reject) {
-
-            const transaction = database.transaction(
-                STORE_NAME,
-                "readwrite"
-            );
-
-            const store = transaction.objectStore(STORE_NAME);
-
-            const request = store.put(book);
-
-            request.onsuccess = function () {
-
-                resolve();
-
-            };
-
-            request.onerror = function () {
-
-                reject(request.error);
-
-            };
-
-        });
-
+        return window.RafiqDB.updateBook(book);
     }
 
 
-    // ========================================
     // 6. أدوات مساعدة
     // ========================================
 
@@ -1123,8 +923,6 @@ if (openButton) {
 
                 try {
 
-                    await openDatabase();
-
                     await saveBook({
                         name: file.name,
                         fileName: file.name,
@@ -1170,7 +968,7 @@ if (openButton) {
     // 14. بدء تشغيل الموقع
     // ========================================
 
-    openDatabase()
+    window.RafiqDB.getAllBooks()
 
         .then(function () {
 

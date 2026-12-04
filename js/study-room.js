@@ -17,13 +17,7 @@ function say(message) { status.textContent = message; }
 
 async function loadBooks() {
   try {
-    const db = await window.RafiqDB.open();
-    const books = await new Promise((resolve, reject) => {
-      const request = db.transaction("books", "readonly").objectStore("books").getAll();
-      request.onsuccess = () => resolve(request.result || []);
-      request.onerror = () => reject(request.error);
-    });
-    db.close();
+    const books = await window.RafiqDB.getAllBooks();
     select.replaceChildren();
     const pdfs = books.filter((book) => book.fileType === "pdf" && book.file);
     if (!pdfs.length) {
@@ -51,13 +45,7 @@ select.addEventListener("change", async () => {
   if (!select.value) return;
   say("جارٍ فتح الملف محليًا…");
   try {
-    const db = await window.RafiqDB.open();
-    selectedBook = await new Promise((resolve, reject) => {
-      const request = db.transaction("books", "readonly").objectStore("books").get(Number(select.value));
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(request.error);
-    });
-    db.close();
+    selectedBook = await window.RafiqDB.getBook(Number(select.value));
     if (!selectedBook || !selectedBook.file) throw new Error("لم نعثر على الملف في التخزين المحلي.");
     pdfDocument = await pdfjsLib.getDocument({ data: await selectedBook.file.arrayBuffer() }).promise;
     $("start").max = String(pdfDocument.numPages);

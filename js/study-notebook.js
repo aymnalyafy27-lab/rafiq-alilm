@@ -208,99 +208,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
     // ========================================
-    // 6. OPEN EXISTING BOOK DATABASE
-    // ========================================
-
-    function openBooksDatabase() {
-
-        return new Promise(function (resolve, reject) {
-
-            const request = indexedDB.open(
-                "RafiqAlIlmDatabase",
-                1
-            );
-
-            request.onsuccess = function () {
-
-                resolve(request.result);
-
-            };
-
-            request.onerror = function () {
-
-                reject(
-                    request.error ||
-                    new Error("تعذر فتح قاعدة بيانات الكتب.")
-                );
-
-            };
-
-            request.onupgradeneeded = function () {
-
-                reject(
-                    new Error(
-                        "قاعدة بيانات الكتب غير جاهزة."
-                    )
-                );
-
-            };
-
-        });
-
-    }
-
-
-    // ========================================
-    // 7. GET BOOK INFORMATION
-    // ========================================
-
-    async function getBookById(bookId) {
-
-        const database = await openBooksDatabase();
-
-        return new Promise(function (resolve, reject) {
-
-            const transaction = database.transaction(
-                "books",
-                "readonly"
-            );
-
-            const store = transaction.objectStore("books");
-
-            const request = store.get(bookId);
-
-            request.onsuccess = function () {
-
-                resolve(request.result || null);
-
-            };
-
-            request.onerror = function () {
-
-                reject(request.error);
-
-            };
-
-            transaction.oncomplete = function () {
-
-                database.close();
-
-            };
-
-            transaction.onerror = function () {
-
-                database.close();
-
-                reject(transaction.error);
-
-            };
-
-        });
-
-    }
-
-
-    // ========================================
     // 8. LOAD BOOK
     // ========================================
 
@@ -339,7 +246,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         try {
 
-            currentBook = await getBookById(currentBookId);
+            currentBook = await window.RafiqDB.getBook(currentBookId);
 
         } catch (error) {
 

@@ -12,10 +12,6 @@ document.addEventListener("DOMContentLoaded", async function () {
     // 1. إعدادات النظام
     // ========================================
 
-    const DATABASE_NAME = "RafiqAlIlmDatabase";
-    const DATABASE_VERSION = 1;
-    const STORE_NAME = "books";
-
     const elements = {
         frame: document.getElementById("pdfjs-frame"),
         loading: document.getElementById("reader-loading"),
@@ -25,7 +21,6 @@ document.addEventListener("DOMContentLoaded", async function () {
         studyRoomButton: document.getElementById("reader-study-room-button")
     };
 
-    let database = null;
     let bookObjectURL = null;
 
     // ========================================
@@ -95,80 +90,6 @@ document.addEventListener("DOMContentLoaded", async function () {
     if (elements.studyRoomButton) {
         elements.studyRoomButton.href =
             "study-room.html?bookId=" + encodeURIComponent(bookId);
-    }
-
-    // ========================================
-    // 5. فتح قاعدة البيانات
-    // ========================================
-
-    function openDatabase() {
-
-        return new Promise(function (resolve, reject) {
-
-            if (!window.indexedDB) {
-
-                reject(
-                    new Error("IndexedDB غير مدعوم في هذا المتصفح.")
-                );
-
-                return;
-
-            }
-
-            const request = indexedDB.open(
-                DATABASE_NAME,
-                DATABASE_VERSION
-            );
-
-            request.onsuccess = function () {
-
-                resolve(request.result);
-
-            };
-
-            request.onerror = function () {
-
-                reject(request.error);
-
-            };
-
-        });
-
-    }
-
-    // ========================================
-    // 6. استرجاع الكتاب
-    // ========================================
-
-    function getBook(db, id) {
-
-        return new Promise(function (resolve, reject) {
-
-            const transaction = db.transaction(
-                STORE_NAME,
-                "readonly"
-            );
-
-            const store = transaction.objectStore(
-                STORE_NAME
-            );
-
-            const request = store.get(id);
-
-            request.onsuccess = function () {
-
-                resolve(request.result || null);
-
-            };
-
-            request.onerror = function () {
-
-                reject(request.error);
-
-            };
-
-        });
-
     }
 
     // ========================================
@@ -276,16 +197,7 @@ function createViewerURL(blobURL) {
 
             // فتح قاعدة البيانات
 
-            database = await openDatabase();
-
-            const book = await getBook(
-                database,
-                bookId
-            );
-
-            database.close();
-
-            database = null;
+            const book = await window.RafiqDB.getBook(bookId);
 
             // التأكد من سلامة الملف
 
@@ -438,13 +350,6 @@ if (notebookButton) {
 
             }
 
-            if (database) {
-
-                database.close();
-
-                database = null;
-
-            }
 
         }
     );
