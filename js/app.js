@@ -433,7 +433,7 @@ document.addEventListener("DOMContentLoaded", function () {
 // 9. إنشاء بطاقة الكتاب
 // ========================================
 
-function createBookCard(book) {
+function createBookCard(book, latestStudyEntry) {
 
     const card = document.createElement("article");
 
@@ -457,6 +457,31 @@ function createBookCard(book) {
     const savedPage = Number(book.lastPage);
     const savedPageLabel = Number.isSafeInteger(savedPage) && savedPage > 0
         ? `<p class="library-book-date">آخر موضع قراءة: الصفحة ${savedPage}</p>`
+        : "";
+    const studyEntryTypeLabels = {
+        note: "ملاحظة",
+        question: "سؤال",
+        idea: "فكرة",
+        quote: "اقتباس",
+        summary: "ملخص",
+        bookmark: "علامة صفحة"
+    };
+    const activityType = latestStudyEntry
+        ? studyEntryTypeLabels[latestStudyEntry.type] || "نشاط"
+        : "";
+    const activityTitle = latestStudyEntry
+        ? String(latestStudyEntry.title || latestStudyEntry.content || "")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 80)
+        : "";
+    const activityPage = latestStudyEntry &&
+        Number.isSafeInteger(Number(latestStudyEntry.pageNumber)) &&
+        Number(latestStudyEntry.pageNumber) > 0
+            ? Number(latestStudyEntry.pageNumber)
+            : null;
+    const latestStudyActivityLabel = latestStudyEntry
+        ? `<p class="library-book-date">آخر نشاط دراسي: ${escapeHTML(activityType)}${activityTitle ? ` — ${escapeHTML(activityTitle)}` : ""}${activityPage ? ` · الصفحة ${activityPage}` : ""}</p>`
         : "";
 
     card.innerHTML = `
@@ -505,6 +530,8 @@ function createBookCard(book) {
             </div>
 
             ${savedPageLabel}
+
+            ${latestStudyActivityLabel}
 
             <div class="library-book-actions">
 
@@ -670,6 +697,21 @@ function createBookCard(book) {
             }
 
 
+            let latestEntriesByBookId = new Map();
+            if (window.RafiqStudyData && filteredBooks.length) {
+                try {
+                    const latestEntries =
+                        await window.RafiqStudyData.getLatestEntriesByBooks(
+                            filteredBooks.map(book => book.id)
+                        );
+                    latestEntriesByBookId = new Map(
+                        latestEntries.map(entry => [String(entry.bookId), entry])
+                    );
+                } catch (error) {
+                    console.warn("تعذر تحميل أحدث أنشطة دفتر التعلم:", error);
+                }
+            }
+
             // إظهار حالة المكتبة الفارغة
 
             if (libraryEmpty) {
@@ -700,7 +742,10 @@ function createBookCard(book) {
 
             filteredBooks.forEach(function (book) {
 
-                const card = createBookCard(book);
+                const card = createBookCard(
+                    book,
+                    latestEntriesByBookId.get(String(book.id))
+                );
 
                 libraryGrid.appendChild(card);
 

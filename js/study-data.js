@@ -339,6 +339,47 @@
   }
 
 
+  async function getLatestEntriesByBooks(bookIds) {
+    if (!Array.isArray(bookIds)) {
+      throw new Error("قائمة الكتب غير صحيحة.");
+    }
+
+    const requestedBookIds = new Set(
+      bookIds
+        .filter(id =>
+          (typeof id === "string" && id.trim() !== "") ||
+          (typeof id === "number" && Number.isFinite(id))
+        )
+        .map(String)
+    );
+
+    if (requestedBookIds.size === 0) return [];
+
+    const entries = await runRequest(
+      "readonly",
+      store => store.getAll()
+    );
+    const latestByBookId = new Map();
+
+    entries.forEach(entry => {
+      const bookId = String(entry.bookId);
+      if (!requestedBookIds.has(bookId)) return;
+
+      const current = latestByBookId.get(bookId);
+      const updatedAt = String(entry.updatedAt || entry.createdAt || "");
+      const currentUpdatedAt = current
+        ? String(current.updatedAt || current.createdAt || "")
+        : "";
+
+      if (!current || updatedAt >= currentUpdatedAt) {
+        latestByBookId.set(bookId, entry);
+      }
+    });
+
+    return Array.from(latestByBookId.values());
+  }
+
+
   // =========================================
   // 7. حذف عنصر واحد
   // =========================================
@@ -429,6 +470,7 @@
     saveEntry,
     getEntry,
     getEntriesByBook,
+    getLatestEntriesByBooks,
     deleteEntry,
     deleteEntriesByBook,
 
