@@ -5,6 +5,20 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
+    const BOOK_STATUS_LABELS = Object.freeze({
+        new: "جديد",
+        active: "قيد الدراسة",
+        paused: "متوقف مؤقتًا",
+        completed: "مكتمل"
+    });
+
+    function getBookStatus(book) {
+        const status = book && book.status;
+        return Object.prototype.hasOwnProperty.call(BOOK_STATUS_LABELS, status)
+            ? status
+            : "new";
+    }
+
     // ========================================
     // 1. واجهة قاعدة الكتب المشتركة
     // تبقى قاعدة RafiqAlIlmDatabase ومخزن books كما هما؛ db.js يملك عمليات التخزين.
@@ -252,7 +266,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                         addedAt: new Date().toISOString(),
 
-                        status: "active",
+                        status: "new",
 
                         progress: 0,
 
@@ -347,6 +361,14 @@ document.addEventListener("DOMContentLoaded", function () {
         "active-books"
     );
 
+    const newBooksElement = document.getElementById(
+        "new-books"
+    );
+
+    const pausedBooksElement = document.getElementById(
+        "paused-books"
+    );
+
     const completedBooksElement = document.getElementById(
         "completed-books"
     );
@@ -358,21 +380,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function updateStatistics(books) {
 
-        const activeBooks = books.filter(
-            function (book) {
+        const statusCounts = {
+            new: 0,
+            active: 0,
+            paused: 0,
+            completed: 0
+        };
 
-                return book.status === "active";
-
-            }
-        );
-
-        const completedBooks = books.filter(
-            function (book) {
-
-                return book.status === "completed";
-
-            }
-        );
+        books.forEach(function (book) {
+            statusCounts[getBookStatus(book)] += 1;
+        });
 
         if (totalBooksElement) {
 
@@ -381,18 +398,20 @@ document.addEventListener("DOMContentLoaded", function () {
 
         }
 
+        if (newBooksElement) {
+            newBooksElement.textContent = statusCounts.new;
+        }
+
         if (activeBooksElement) {
+            activeBooksElement.textContent = statusCounts.active;
+        }
 
-            activeBooksElement.textContent =
-                activeBooks.length;
-
+        if (pausedBooksElement) {
+            pausedBooksElement.textContent = statusCounts.paused;
         }
 
         if (completedBooksElement) {
-
-            completedBooksElement.textContent =
-                completedBooks.length;
-
+            completedBooksElement.textContent = statusCounts.completed;
         }
 
         if (lastBookElement) {
@@ -439,10 +458,8 @@ function createBookCard(book, latestStudyEntry) {
 
     card.className = "library-book-card";
 
-    const statusText =
-        book.status === "completed"
-            ? "مكتمل"
-            : "قيد الدراسة";
+    const bookStatus = getBookStatus(book);
+    const statusText = BOOK_STATUS_LABELS[bookStatus];
 
     const safeName = escapeHTML(book.name || "كتاب بدون اسم");
 
@@ -508,7 +525,7 @@ function createBookCard(book, latestStudyEntry) {
                 أضيف في ${formatDate(book.addedAt)}
             </p>
 
-            <div class="library-book-status">
+            <div class="library-book-status" data-status="${bookStatus}">
                 ${statusText}
             </div>
 
@@ -558,12 +575,17 @@ function createBookCard(book, latestStudyEntry) {
                     class="book-action-button complete-book-button"
                     data-id="${book.id}"
                 >
-                    ${
-                        book.status === "completed"
-                        ? "إعادة إلى الكتب النشطة"
-                        : "تحديد كمكتمل"
-                    }
+                    ${bookStatus === "completed" ? "إعادة إلى قيد الدراسة" : "تحديد كمكتمل"}
                 </button>
+
+                ${bookStatus === "active" || bookStatus === "paused" ? `
+                    <button
+                        class="book-action-button pause-book-button"
+                        data-id="${book.id}"
+                    >
+                        ${bookStatus === "paused" ? "استئناف الدراسة" : "إيقاف مؤقت"}
+                    </button>
+                ` : ""}
 
                 <button
                     class="book-action-button delete-book-button"
@@ -624,28 +646,12 @@ function createBookCard(book, latestStudyEntry) {
                 ? libraryFilter.value
                 : "all";
 
-            if (filterValue === "active") {
-
+            if (filterValue !== "all") {
                 filteredBooks = filteredBooks.filter(
                     function (book) {
-
-                        return book.status === "active";
-
+                        return getBookStatus(book) === filterValue;
                     }
                 );
-
-            }
-
-            if (filterValue === "completed") {
-
-                filteredBooks = filteredBooks.filter(
-                    function (book) {
-
-                        return book.status === "completed";
-
-                    }
-                );
-
             }
 
 
@@ -836,6 +842,26 @@ if (openButton) {
     return;
 
 }
+
+const pauseButton = target.closest(".pause-book-button");
+if (pauseButton) {
+    const pausedBookId = Number(pauseButton.dataset.id);
+    if (!Number.isSafeInteger(pausedBookId) || pausedBookId <= 0) return;
+
+    try {
+        const books = await getAllBooks();
+        const book = books.find(item => Number(item.id) === pausedBookId);
+        if (!book) return;
+
+        book.status = getBookStatus(book) === "paused" ? "active" : "paused";
+        await updateBook(book);
+        await renderLibrary();
+    } catch (error) {
+        console.error(error);
+        alert("تعذر تحديث حالة الكتاب.");
+    }
+    return;
+}
                 const bookId = Number(
                     target.dataset.id
                 );
@@ -902,11 +928,12 @@ if (openButton) {
                             return;
                         }
 
-                        if (book.status === "completed") {
+                        if (getBookStatus(book) === "completed") {
 
                             book.status = "active";
 
                             book.progress = 0;
+                            book.lastPage = 1;
 
                         } else {
 
@@ -984,7 +1011,7 @@ if (openButton) {
                         fileSize: file.size,
                         file: file,
                         addedAt: new Date().toISOString(),
-                        status: "active",
+                        status: "new",
                         progress: 0
                     });
 

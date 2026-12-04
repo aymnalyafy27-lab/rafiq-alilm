@@ -874,6 +874,17 @@ function createEntryCard(entry) {
                     entryData
                 );
 
+                if (!['active', 'completed'].includes(currentBook.status)) {
+                    const previousStatus = currentBook.status;
+                    currentBook.status = 'active';
+                    try {
+                        await window.RafiqDB.updateBook(currentBook);
+                    } catch (statusError) {
+                        currentBook.status = previousStatus;
+                        console.warn('حُفظ الإدخال لكن تعذر تحديث حالة الكتاب:', statusError);
+                    }
+                }
+
                 resetForm();
 
                 await loadEntries();

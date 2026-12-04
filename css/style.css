@@ -1457,7 +1457,7 @@ button {
 
 .library-stats {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
 }
 
@@ -1817,6 +1817,21 @@ button {
     margin-bottom: 17px;
 }
 
+.library-book-status[data-status="new"] {
+    background: #eef2fa;
+    color: #506487;
+}
+
+.library-book-status[data-status="paused"] {
+    background: #fff3dd;
+    color: #87632b;
+}
+
+.library-book-status[data-status="completed"] {
+    background: #e7f2e9;
+    color: #3f704c;
+}
+
 /* تقدم التعلم */
 .library-book-progress {
     display: flex;
@@ -1850,12 +1865,13 @@ button {
 /* أزرار البطاقة */
 .library-book-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 9px;
     margin-top: auto;
 }
 
 .book-action-button {
-    flex: 1;
+    flex: 1 1 calc(50% - 9px);
     min-width: 0;
     border: 1px solid #dfe6df;
     border-radius: 9px;
@@ -1874,7 +1890,7 @@ button {
 }
 
 .delete-book-button {
-    flex: 0 0 auto;
+    flex: 1 1 calc(50% - 9px);
     color: #a45c5c;
     border-color: #eadede;
 }

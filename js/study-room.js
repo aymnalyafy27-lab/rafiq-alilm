@@ -47,6 +47,16 @@ select.addEventListener("change", async () => {
   try {
     selectedBook = await window.RafiqDB.getBook(Number(select.value));
     if (!selectedBook || !selectedBook.file) throw new Error("لم نعثر على الملف في التخزين المحلي.");
+    if (!['active', 'completed'].includes(selectedBook.status)) {
+      const previousStatus = selectedBook.status;
+      selectedBook.status = 'active';
+      try {
+        await window.RafiqDB.updateBook(selectedBook);
+      } catch (statusError) {
+        selectedBook.status = previousStatus;
+        console.warn('تعذر تحديث حالة الكتاب عند بدء الدراسة:', statusError);
+      }
+    }
     pdfDocument = await pdfjsLib.getDocument({ data: await selectedBook.file.arrayBuffer() }).promise;
     $("start").max = String(pdfDocument.numPages);
     $("end").max = String(pdfDocument.numPages);

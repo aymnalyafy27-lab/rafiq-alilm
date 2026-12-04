@@ -147,8 +147,11 @@ document.addEventListener("DOMContentLoaded", async function () {
         const position = getReaderPosition();
         if (!position || !book) return;
 
-        const updatedBook = { ...book, lastPage: position.page };
-        if (position.totalPages && book.status !== "completed") {
+        const latestBook = await window.RafiqDB.getBook(book.id);
+        if (!latestBook) return;
+
+        const updatedBook = { ...latestBook, lastPage: position.page };
+        if (position.totalPages && latestBook.status !== "completed") {
             updatedBook.progress = Math.min(
                 100,
                 Math.round((position.page / position.totalPages) * 100)
@@ -280,6 +283,17 @@ function createViewerURL(blobURL, savedPage) {
             // التأكد من سلامة الملف
 
             validateBook(book);
+
+            if (!['active', 'completed'].includes(book.status)) {
+                const previousStatus = book.status;
+                book.status = 'active';
+                try {
+                    await window.RafiqDB.updateBook(book);
+                } catch (statusError) {
+                    book.status = previousStatus;
+                    console.warn('تعذر تحديث حالة الكتاب عند فتحه:', statusError);
+                }
+            }
 
             // عرض اسم الكتاب
 

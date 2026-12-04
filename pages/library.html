@@ -90,11 +90,33 @@
 
           <article class="library-stat-card">
 
+            <span class="library-stat-icon">📘</span>
+
+            <div>
+              <span class="library-stat-label">كتب جديدة</span>
+              <strong id="new-books">0</strong>
+            </div>
+
+          </article>
+
+          <article class="library-stat-card">
+
             <span class="library-stat-icon">📖</span>
 
             <div>
               <span class="library-stat-label">كتب قيد الدراسة</span>
               <strong id="active-books">0</strong>
+            </div>
+
+          </article>
+
+          <article class="library-stat-card">
+
+            <span class="library-stat-icon">⏸</span>
+
+            <div>
+              <span class="library-stat-label">متوقفة مؤقتًا</span>
+              <strong id="paused-books">0</strong>
             </div>
 
           </article>
@@ -163,7 +185,9 @@
             <select id="library-filter" aria-label="تصفية الكتب">
 
               <option value="all">كل الكتب</option>
+              <option value="new">جديدة</option>
               <option value="active">قيد الدراسة</option>
+              <option value="paused">متوقفة مؤقتًا</option>
               <option value="completed">مكتملة</option>
 
             </select>
