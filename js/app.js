@@ -454,6 +454,10 @@ function createBookCard(book) {
         100,
         Math.max(0, Number(book.progress) || 0)
     );
+    const savedPage = Number(book.lastPage);
+    const savedPageLabel = Number.isSafeInteger(savedPage) && savedPage > 0
+        ? `<p class="library-book-date">آخر موضع قراءة: الصفحة ${savedPage}</p>`
+        : "";
 
     card.innerHTML = `
 
@@ -499,6 +503,8 @@ function createBookCard(book) {
                 </span>
 
             </div>
+
+            ${savedPageLabel}
 
             <div class="library-book-actions">
 

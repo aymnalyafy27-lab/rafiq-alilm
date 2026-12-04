@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     };
 
     let bookObjectURL = null;
+    let readingSaveTimer = null;
 
     // ========================================
     // 2. التحقق من عناصر الصفحة
@@ -93,7 +94,82 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     // ========================================
-    // 7. التحقق من ملف الكتاب
+    // 7. موضع القراءة وحفظ التقدم محليًا
+    // ========================================
+
+    function getReaderPosition() {
+        try {
+            const viewerWindow = elements.frame.contentWindow;
+            if (!viewerWindow) return null;
+
+            const hashParameters = new URLSearchParams(
+                viewerWindow.location.hash.replace(/^#/, "")
+            );
+            const viewerApp = viewerWindow.PDFViewerApplication;
+            const pageFromHash = Number(hashParameters.get("page"));
+            const pageFromViewer = Number(
+                viewerApp && viewerApp.pdfViewer
+                    ? viewerApp.pdfViewer.currentPageNumber
+                    : 0
+            );
+            const page = Number.isSafeInteger(pageFromHash) && pageFromHash > 0
+                ? pageFromHash
+                : pageFromViewer;
+
+            if (!Number.isSafeInteger(page) || page <= 0) return null;
+
+            let totalPages = Number(
+                viewerApp && (viewerApp.pagesCount ||
+                    (viewerApp.pdfDocument && viewerApp.pdfDocument.numPages))
+            );
+            if (!Number.isSafeInteger(totalPages) || totalPages <= 0) {
+                const label = viewerWindow.document.getElementById("numPages");
+                const numbers = label && label.textContent.match(/[0-9]+/g);
+                totalPages = numbers ? Number(numbers[numbers.length - 1]) : 0;
+            }
+
+            const validTotalPages = Number.isSafeInteger(totalPages) && totalPages > 0
+                ? totalPages
+                : 0;
+            return {
+                page: validTotalPages ? Math.min(page, validTotalPages) : page,
+                totalPages: validTotalPages
+            };
+        } catch (error) {
+            console.warn("تعذر قراءة موضع PDF الحالي:", error);
+            return null;
+        }
+    }
+
+    async function saveReadingPosition(book) {
+        window.clearTimeout(readingSaveTimer);
+        readingSaveTimer = null;
+        const position = getReaderPosition();
+        if (!position || !book) return;
+
+        const updatedBook = { ...book, lastPage: position.page };
+        if (position.totalPages && book.status !== "completed") {
+            updatedBook.progress = Math.min(
+                100,
+                Math.round((position.page / position.totalPages) * 100)
+            );
+        }
+
+        await window.RafiqDB.updateBook(updatedBook);
+        Object.assign(book, updatedBook);
+    }
+
+    function scheduleReadingPositionSave(book) {
+        window.clearTimeout(readingSaveTimer);
+        readingSaveTimer = window.setTimeout(function () {
+            saveReadingPosition(book).catch(function (error) {
+                console.error("تعذر حفظ موضع القراءة:", error);
+            });
+        }, 700);
+    }
+
+    // ========================================
+    // 8. التحقق من ملف الكتاب
     // ========================================
 
     function validateBook(book) {
@@ -138,11 +214,11 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     // ========================================
-    // 8. إعداد رابط العارض الكامل
+    // 9. إعداد رابط العارض الكامل
     // ========================================
 
     
-function createViewerURL(blobURL) {
+function createViewerURL(blobURL, savedPage) {
 
     // قراءة رقم الصفحة المطلوب من رابط الموقع
     const parameters = new URLSearchParams(
@@ -158,7 +234,9 @@ function createViewerURL(blobURL) {
         Number.isInteger(requestedPage) &&
         requestedPage > 0
             ? requestedPage
-            : 1;
+            : Number.isSafeInteger(Number(savedPage)) && Number(savedPage) > 0
+                ? Number(savedPage)
+                : 1;
 
     // تجهيز رابط عارض PDF.js
     const viewerURL = new URL(
@@ -183,7 +261,7 @@ function createViewerURL(blobURL) {
 
 
     // ========================================
-    // 9. تشغيل القارئ
+    // 10. تشغيل القارئ
     // ========================================
 
     async function startReader() {
@@ -221,9 +299,7 @@ function createViewerURL(blobURL) {
 
             // تجهيز رابط PDF.js الكامل
 
-            const viewerURL = createViewerURL(
-                bookObjectURL
-            );
+            const viewerURL = createViewerURL(bookObjectURL, book.lastPage);
 
             // انتظار تحميل العارض
 
@@ -234,6 +310,18 @@ function createViewerURL(blobURL) {
                     elements.frame.hidden = false;
 
                     elements.loading.hidden = true;
+
+                    try {
+                        elements.frame.contentWindow.addEventListener(
+                            "hashchange",
+                            function () {
+                                scheduleReadingPositionSave(book);
+                            }
+                        );
+                        scheduleReadingPositionSave(book);
+                    } catch (error) {
+                        console.warn("تعذر ربط حفظ موضع القراءة:", error);
+                    }
 
                 },
                 { once: true }
@@ -254,7 +342,7 @@ if (notebookButton) {
 
     notebookButton.addEventListener(
         "click",
-        function (event) {
+        async function (event) {
 
             event.preventDefault();
 
@@ -308,6 +396,13 @@ if (notebookButton) {
                 "page",
                 String(currentPage)
             );
+
+            // حفظ آخر موضع قبل الانتقال إلى دفتر التعلم
+            try {
+                await saveReadingPosition(book);
+            } catch (error) {
+                console.error("تعذر حفظ موضع القراءة قبل فتح الدفتر:", error);
+            }
 
             // الانتقال إلى دفتر التعلم
             window.location.href = notebookURL.href;
