@@ -1,4 +1,5 @@
 import * as pdfjsLib from "../vendor/pdfjs/build/pdf.mjs";
+import { initializeStudyAI } from "./study-ai.js";
 
 const $ = (id) => document.getElementById(id);
 const select = $("book");
@@ -7,6 +8,7 @@ const extractButton = $("extract");
 let selectedBook = null;
 let extractedText = "";
 let extractedStart = 1;
+let extractedEnd = 1;
 let pdfDocument = null;
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "../vendor/pdfjs/build/pdf.worker.mjs";
@@ -86,6 +88,7 @@ extractButton.addEventListener("click", async () => {
     }
     extractedText = fragments.map((part) => `صفحة ${part.pageNo}\n${part.text || "لم يُستخرج نص من هذه الصفحة؛ قد تكون الصفحة صورة ممسوحة."}`).join("\n\n");
     extractedStart = from;
+    extractedEnd = to;
     $("excerpts").replaceChildren(...fragments.map((part) => {
       const block = document.createElement("div");
       block.className = "page-excerpt";
@@ -112,7 +115,7 @@ $("save").addEventListener("click", async () => {
     await window.RafiqStudyData.saveEntry({
       bookId: selectedBook.id,
       type: "summary",
-      title: `درس ذاتي — الصفحات ${extractedStart} وما بعدها`,
+      title: `درس ذاتي — الصفحات ${extractedStart} إلى ${extractedEnd}`,
       content: `${$("source").textContent}\n\nالنص المستخرج:\n${extractedText}\n\nإجاباتي وأسئلتي:\n${answers}`,
       pageNumber: extractedStart,
       tags: ["درس ذاتي", "مساحة الدراسة"]
@@ -131,5 +134,11 @@ $("copy").addEventListener("click", async () => {
     say("لم يسمح المتصفح بالنسخ التلقائي. حدّد النص وانسخه يدويًا.");
   }
 });
+
+initializeStudyAI(() => ({
+  bookName: selectedBook?.name || "كتاب",
+  pages: `${extractedStart} إلى ${extractedEnd}`,
+  excerpt: extractedText
+}));
 
 loadBooks();

@@ -4,20 +4,136 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173548">
-  <meta name="description" content="مساحة دراسة مجانية وخاصة تعمل على جهازك لمساعدتك على فهم صفحات كتب PDF خطوة بخطوة.">
+  <meta name="description" content="مساحة دراسة ذاتية محلية مع خيار مساعد ذكي سحابي مجاني عند تفعيله وموافقة المتعلم.">
   <title>مساحة الدراسة | رفيق العلم</title>
   <link rel="stylesheet" href="../css/style.css">
   <style>
-    .room{max-width:1000px;margin:38px auto;padding:0 18px}.room-intro,.room-panel,.lesson-card{background:#fff;border:1px solid #e5e9e6;border-radius:18px;padding:24px;margin:18px 0;box-shadow:0 8px 24px #1735480b}.room-intro h1{margin:.4em 0}.room-intro p,.room-panel p{line-height:1.9;color:#596a68}.privacy{padding:13px 16px;background:#edf5ef;border-radius:12px;color:#315d43;line-height:1.8}.controls{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end}.field label{display:block;font-weight:700;margin-bottom:7px}.field input,.field select,.answer{width:100%;padding:12px;border:1px solid #ccd6d1;border-radius:10px;font:inherit;background:#fff;color:#173548}.btn{border:0;border-radius:10px;padding:12px 18px;background:#173548;color:white;font:inherit;font-weight:700;cursor:pointer}.btn.secondary{background:#e9f0ed;color:#173548}.btn:disabled{opacity:.55;cursor:wait}.status{margin-top:12px;color:#586c65;min-height:24px}.page-excerpt{border-right:4px solid #86a992;padding:14px 16px;margin:12px 0;background:#f7f9f6;border-radius:8px;white-space:pre-wrap;line-height:1.9}.lesson-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.lesson-card h3{margin-top:0}.lesson-card p{line-height:1.8;color:#5d6b67}.answer{min-height:105px;resize:vertical}.source-note{font-size:13px;color:#72817c}.room[hidden],.lesson-output[hidden]{display:none}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.empty{text-align:center;padding:24px;color:#66736e}@media(max-width:700px){.controls{grid-template-columns:1fr 1fr}.controls .field:first-child{grid-column:1/-1}.lesson-grid{grid-template-columns:1fr}.room-intro,.room-panel,.lesson-card{padding:18px}.room{margin:20px auto}}
+    .room { max-width: 1000px; margin: 38px auto; padding: 0 18px; }
+    .room-intro, .room-panel, .lesson-card {
+      background: #fff; border: 1px solid #e5e9e6; border-radius: 18px;
+      padding: 24px; margin: 18px 0; box-shadow: 0 8px 24px #1735480b;
+    }
+    .room-intro h1 { margin: .4em 0; }
+    .room-intro p, .room-panel p { line-height: 1.9; color: #596a68; }
+    .privacy { padding: 13px 16px; background: #edf5ef; border-radius: 12px; color: #315d43; line-height: 1.8; }
+    .controls { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: end; }
+    .field label { display: block; font-weight: 700; margin-bottom: 7px; }
+    .field input, .field select, .answer, .ai-question {
+      width: 100%; padding: 12px; border: 1px solid #ccd6d1; border-radius: 10px;
+      font: inherit; background: #fff; color: #173548;
+    }
+    .ai-question { min-height: 90px; resize: vertical; }
+    .btn { border: 0; border-radius: 10px; padding: 12px 18px; background: #173548; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    .btn.secondary { background: #e9f0ed; color: #173548; }
+    .btn:disabled { opacity: .55; cursor: wait; }
+    .status { margin-top: 12px; color: #586c65; min-height: 24px; }
+    .page-excerpt { border-right: 4px solid #86a992; padding: 14px 16px; margin: 12px 0; background: #f7f9f6; border-radius: 8px; white-space: pre-wrap; line-height: 1.9; }
+    .lesson-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .lesson-card h3 { margin-top: 0; }
+    .lesson-card p { line-height: 1.8; color: #5d6b67; }
+    .answer { min-height: 105px; resize: vertical; }
+    .source-note { font-size: 13px; color: #72817c; }
+    .room[hidden], .lesson-output[hidden] { display: none; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .empty { text-align: center; padding: 24px; color: #66736e; }
+    .ai-consent { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; line-height: 1.8; }
+    .ai-consent input { margin-top: 7px; flex: 0 0 auto; }
+    .ai-results { margin-top: 16px; }
+    .ai-result-card, .ai-provider-result { padding: 16px; margin: 12px 0; background: #f7f9f6; border: 1px solid #e5e9e6; border-radius: 12px; }
+    .ai-result-card h4 { margin: 0 0 8px; }
+    .ai-result-card p, .ai-provider-result p { white-space: pre-wrap; line-height: 1.9; }
+    .ai-provider-result summary { cursor: pointer; font-weight: 700; }
+    @media (max-width: 700px) {
+      .controls { grid-template-columns: 1fr 1fr; }
+      .controls .field:first-child { grid-column: 1 / -1; }
+      .lesson-grid { grid-template-columns: 1fr; }
+      .room-intro, .room-panel, .lesson-card { padding: 18px; }
+      .room { margin: 20px auto; }
+    }
   </style>
 </head>
 <body>
-<header class="site-header"><div class="container header-inner"><a href="../index.html" class="brand"><span class="brand-icon">ر</span><span>رفيق العلم</span></a><nav class="main-nav"><a href="../index.html">الرئيسية</a><a href="library.html">المكتبة</a><a href="book-studio.html">شرح الكتب</a><a href="study-room.html" class="active">مساحة الدراسة</a></nav></div></header>
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="../index.html" class="brand"><span class="brand-icon">ر</span><span>رفيق العلم</span></a>
+    <nav class="main-nav">
+      <a href="../index.html">الرئيسية</a>
+      <a href="library.html">المكتبة</a>
+      <a href="book-studio.html">شرح الكتب</a>
+      <a href="study-room.html" class="active">مساحة الدراسة</a>
+    </nav>
+  </div>
+</header>
 <main class="room">
-  <section class="room-intro"><span class="eyebrow">أداة مجانية وخاصة</span><h1>ادرس كتابك خطوة بخطوة</h1><p>اختر صفحات من كتاب PDF محفوظ في مكتبتك، استخرج نصها على جهازك، ثم استخدم أسئلة التعلّم لتفهم الفكرة وتدوّن إجابتك. هذه مساحة دراسة موجهة وليست مدرس ذكاء اصطناعي؛ لا تُرسل ملفاتك إلى خادم.</p><div class="privacy">خصوصيتك: تتم قراءة الصفحات داخل متصفحك، وتحفظ ملاحظاتك محليًا في دفتر الكتاب على هذا الجهاز.</div></section>
-  <section class="room-panel"><h2>١. اختر جزءًا من الكتاب</h2><p>للحفاظ على سرعة الهاتف، اختر حتى ٨ صفحات في كل مرة. تعمل هذه الأداة حاليًا مع ملفات PDF النصية؛ ملفات PDF المصورة قد تحتاج OCR غير متاح في هذه المرحلة.</p><div class="controls"><div class="field"><label for="book">الكتاب</label><select id="book"><option value="">جارٍ تحميل الكتب…</option></select></div><div class="field"><label for="start">من صفحة</label><input id="start" type="number" min="1" value="1"></div><div class="field"><label for="end">إلى صفحة</label><input id="end" type="number" min="1" value="3"></div><button id="extract" class="btn">استخرج الصفحات</button></div><div id="status" class="status" role="status"></div></section>
-  <section id="lesson" class="lesson-output" hidden><div class="room-panel"><h2>٢. اقرأ النص وحدد فكرته</h2><p>النص أدناه مستخرج من الكتاب نفسه. اقرأه، ثم اكتب الفكرة الأساسية بكلماتك.</p><div id="excerpts"></div><p id="source" class="source-note"></p></div><div class="lesson-grid"><article class="lesson-card"><h3>ما الفكرة أو المعلومة الأساسية؟</h3><p>اشرحها كما لو أنك تشرحها لشخص يبدأ من الصفر.</p><textarea class="answer" data-prompt="الفكرة الأساسية" placeholder="اكتب شرحك هنا…"></textarea></article><article class="lesson-card"><h3>لماذا؟ وكيف؟</h3><p>ما السبب أو الآلية التي يذكرها النص؟ إن لم يوضح الكتاب ذلك، دوّن السؤال بدل تخمين الإجابة.</p><textarea class="answer" data-prompt="لماذا وكيف" placeholder="ما السبب؟ كيف تعمل الفكرة؟…"></textarea></article><article class="lesson-card"><h3>مثال من الواقع</h3><p>اربط الفكرة بمثال من حياتك، أو أنشئ مثالًا يوضحها.</p><textarea class="answer" data-prompt="مثال واقعي" placeholder="مثال تطبيقي…"></textarea></article><article class="lesson-card"><h3>ما الذي لم يتضح بعد؟</h3><p>اكتب المصطلحات الصعبة أو سؤالًا تريد البحث عنه في مصدر موثوق.</p><textarea class="answer" data-prompt="سؤال للمراجعة" placeholder="سؤالي أو المصطلح الذي يحتاج مراجعة…"></textarea></article></div><div class="actions"><button id="save" class="btn">احفظ الدرس في دفتر التعلم</button><button id="copy" class="btn secondary">انسخ النص المستخرج</button><a id="notebook" class="btn secondary" href="#">افتح دفتر الكتاب</a></div></section>
-  <section class="room-panel"><h2>لماذا لا يوجد شرح آلي هنا؟</h2><p>هذه النسخة لا تتصل بمزود ذكاء اصطناعي ولا تطلب منك مفتاحًا أو اشتراكًا، حتى لا تنشأ عليك رسوم أو ادعاءات غير دقيقة. لذلك تساعدك على تحليل النص بأسئلة منظمة، لكنها لا تستنتج الشرح تلقائيًا. يمكن إضافة مدرس آلي لاحقًا فقط بعد اختيار حل آمن واضح التكلفة.</p></section>
+  <section class="room-intro">
+    <span class="eyebrow">دراسة ذاتية مع خيار مساعد سحابي</span>
+    <h1>ادرس كتابك خطوة بخطوة</h1>
+    <p>اختر صفحات من كتاب PDF محفوظ في مكتبتك، واستخرج نصها على جهازك. يمكنك تحليلها بنفسك، أو سؤال أحد المزودين الذكيين بعد إعداد الخدمة والموافقة على إرسال المقتطف.</p>
+    <div class="privacy">تظل ملفاتك وملاحظاتك في هذا المتصفح. عند اختيار المساعد والموافقة، يُرسل النص المستخرج والسؤال فقط إلى المزود المحدد. في وضع المقارنة تُرسل البيانات لكل المزودين المفعّلين، ثم ترسل الردود إلى مزود واحد لمحاولة جمعها.</div>
+  </section>
+
+  <section class="room-panel">
+    <h2>١. اختر جزءًا من الكتاب</h2>
+    <p>للحفاظ على سرعة الهاتف، اختر حتى ٨ صفحات في كل مرة. تعمل هذه الأداة حاليًا مع ملفات PDF النصية؛ ملفات PDF المصورة قد تحتاج OCR غير متاح في هذه المرحلة.</p>
+    <div class="controls">
+      <div class="field"><label for="book">الكتاب</label><select id="book"><option value="">جارٍ تحميل الكتب…</option></select></div>
+      <div class="field"><label for="start">من صفحة</label><input id="start" type="number" min="1" value="1"></div>
+      <div class="field"><label for="end">إلى صفحة</label><input id="end" type="number" min="1" value="3"></div>
+      <button id="extract" class="btn">استخرج الصفحات</button>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section id="lesson" class="lesson-output" hidden>
+    <div class="room-panel">
+      <h2>٢. اقرأ النص وحدد فكرته</h2>
+      <p>النص أدناه مستخرج من الكتاب نفسه. اقرأه، ثم اكتب الفكرة الأساسية بكلماتك.</p>
+      <div id="excerpts"></div>
+      <p id="source" class="source-note"></p>
+    </div>
+
+    <div class="lesson-grid">
+      <article class="lesson-card"><h3>ما الفكرة أو المعلومة الأساسية؟</h3><p>اشرحها كما لو أنك تشرحها لشخص يبدأ من الصفر.</p><textarea class="answer" data-prompt="الفكرة الأساسية" placeholder="اكتب شرحك هنا…"></textarea></article>
+      <article class="lesson-card"><h3>لماذا؟ وكيف؟</h3><p>ما السبب أو الآلية التي يذكرها النص؟ إن لم يوضح الكتاب ذلك، دوّن السؤال بدل تخمين الإجابة.</p><textarea class="answer" data-prompt="لماذا وكيف" placeholder="ما السبب؟ كيف تعمل الفكرة؟…"></textarea></article>
+      <article class="lesson-card"><h3>مثال من الواقع</h3><p>اربط الفكرة بمثال من حياتك، أو أنشئ مثالًا يوضحها.</p><textarea class="answer" data-prompt="مثال واقعي" placeholder="مثال تطبيقي…"></textarea></article>
+      <article class="lesson-card"><h3>ما الذي لم يتضح بعد؟</h3><p>اكتب المصطلحات الصعبة أو سؤالًا تريد البحث عنه في مصدر موثوق.</p><textarea class="answer" data-prompt="سؤال للمراجعة" placeholder="سؤالي أو المصطلح الذي يحتاج مراجعة…"></textarea></article>
+    </div>
+
+    <section class="room-panel" aria-labelledby="ai-title">
+      <h2 id="ai-title">٣. اسأل مساعدًا ذكيًا أو قارن عدة مزودين</h2>
+      <p>هذا خيار سحابي وليس ضروريًا للدراسة. يتوقف عن العمل إذا نفدت الحصة المجانية. المقارنة ترسل الطلب لكل مزود نشط، وتستهلك حصصًا أكثر من السؤال لمزود واحد.</p>
+      <div class="field">
+        <label for="ai-provider">اختر المزود</label>
+        <select id="ai-provider" disabled><option value="">جارٍ التحقق من الإعداد…</option></select>
+      </div>
+      <div class="field" style="margin-top: 14px;">
+        <label for="ai-question">ما السؤال الذي تريد شرحه من هذه الصفحات؟</label>
+        <textarea id="ai-question" class="ai-question" maxlength="1500" placeholder="مثال: اشرح الفكرة والسبب المذكور في النص، ثم أعطني مثالًا يوميًا."></textarea>
+      </div>
+      <label class="ai-consent" for="ai-consent">
+        <input id="ai-consent" type="checkbox">
+        <span>أوافق على إرسال السؤال والنص المستخرج من الصفحات المختارة إلى المزود الظاهر أعلاه. إذا اخترت المقارنة، أوافق على إرساله إلى كل المزودين النشطين ومحاولة جمع ردودهم. لا تضع في المقتطف بيانات شخصية أو سرية.</span>
+      </label>
+      <button id="ai-ask" class="btn" disabled>اطلب الشرح</button>
+      <div id="ai-status" class="status" role="status" aria-live="polite"></div>
+      <div id="ai-results" class="ai-results" aria-live="polite"></div>
+    </section>
+
+    <div class="actions">
+      <button id="save" class="btn">احفظ الدرس في دفتر التعلم</button>
+      <button id="copy" class="btn secondary">انسخ النص المستخرج</button>
+      <a id="notebook" class="btn secondary" href="#">افتح دفتر الكتاب</a>
+    </div>
+  </section>
+
+  <section class="room-panel">
+    <h2>متى يتاح المساعد؟</h2>
+    <p>لن يرسل الموقع بيانات إلى أي مزود قبل نشر Worker وإضافة رابطه إلى <code>js/ai-config.js</code> ثم موافقتك عند السؤال. Cloudflare Workers AI هو الخيار الافتراضي؛ يحتاج Groq وOpenRouter إلى مفاتيح محفوظة كأسرار في Worker، لا في ملفات الموقع. لا يوجد في هذه النسخة دفع أو حسابات مستخدمين.</p>
+  </section>
 </main>
-<script src="../js/db.js"></script><script src="../js/study-data.js"></script><script type="module" src="../js/study-room.js"></script>
-</body></html>
+<script src="../js/db.js"></script>
+<script src="../js/study-data.js"></script>
+<script src="../js/ai-config.js"></script>
+<script type="module" src="../js/study-room.js"></script>
+</body>
+</html>
