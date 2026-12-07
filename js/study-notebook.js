@@ -282,8 +282,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 if (notebookOpenBookButton) {
 
-    const isDocx =
-        String(currentBook.fileType || "").toLowerCase() === "docx";
+    const isStudyRoomBook =
+        ["docx", "epub"].includes(String(currentBook.fileType || "").toLowerCase());
 
     const requestedPage = Number(
         urlParams.get("page")
@@ -296,7 +296,7 @@ if (notebookOpenBookButton) {
             : 1;
 
     const readerURL = new URL(
-        isDocx ? "study-room.html" : "pdf-reader.html",
+        isStudyRoomBook ? "study-room.html" : "pdf-reader.html",
         window.location.href
     );
 
@@ -305,7 +305,7 @@ if (notebookOpenBookButton) {
         String(currentBookId)
     );
 
-    if (!isDocx) {
+    if (!isStudyRoomBook) {
         readerURL.searchParams.set(
             "page",
             String(pageNumber)
@@ -314,7 +314,7 @@ if (notebookOpenBookButton) {
 
     notebookOpenBookButton.href =
         readerURL.href;
-    notebookOpenBookButton.textContent = isDocx
+    notebookOpenBookButton.textContent = isStudyRoomBook
         ? "العودة إلى مساحة الدراسة"
         : "العودة إلى الكتاب";
 

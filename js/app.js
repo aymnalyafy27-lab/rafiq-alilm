@@ -462,6 +462,8 @@ function createBookCard(book, latestStudyEntry) {
     const statusText = BOOK_STATUS_LABELS[bookStatus];
 
     const safeName = escapeHTML(book.name || "كتاب بدون اسم");
+    const fileType = String(book.fileType || "").toLowerCase();
+    const canStudyInRoom = ["docx", "epub"].includes(fileType);
 
     const safeType = escapeHTML(
         (book.fileType || "unknown").toUpperCase()
@@ -562,12 +564,15 @@ function createBookCard(book, latestStudyEntry) {
                 <button
                     class="book-action-button open-book-button"
                     data-id="${book.id}"
-                    ${book.fileType !== "pdf" ? "disabled" : ""}
+                    data-file-type="${escapeHTML(fileType)}"
+                    ${fileType !== "pdf" && !canStudyInRoom ? "disabled" : ""}
                 >
                     ${
-                        book.fileType === "pdf"
+                        fileType === "pdf"
                         ? "فتح الكتاب"
-                        : "قارئ PDF غير متاح"
+                        : canStudyInRoom
+                        ? "ابدأ الدراسة"
+                        : "القراءة غير متاحة"
                     }
                 </button>
 
@@ -835,9 +840,12 @@ if (openButton) {
         return;
     }
 
+    const fileType = String(openButton.dataset.fileType || "").toLowerCase();
+    const readerPage = ["docx", "epub"].includes(fileType)
+        ? "study-room.html"
+        : "pdf-reader.html";
     window.location.href =
-        "pdf-reader.html?bookId=" +
-        encodeURIComponent(requestedBookId);
+        `${readerPage}?bookId=${encodeURIComponent(requestedBookId)}`;
 
     return;
 

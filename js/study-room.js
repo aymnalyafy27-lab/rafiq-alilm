@@ -8,6 +8,14 @@ const extractButton = $("extract");
 const startField = $("start").closest(".field");
 const endField = $("end").closest(".field");
 const MAX_AI_EXCERPT_CHARS = 12_000;
+const MAX_EPUB_ENTRIES = 5_000;
+const MAX_EPUB_METADATA_BYTES = 2 * 1024 * 1024;
+const MAX_EPUB_CHAPTER_BYTES = 6 * 1024 * 1024;
+const MAX_EPUB_TEXT_BYTES = 24 * 1024 * 1024;
+const EPUB_CONTAINER_NS = "urn:oasis:names:tc:opendocument:xmlns:container";
+const EPUB_PACKAGE_NS = "http://www.idpf.org/2007/opf";
+const EPUB_DC_NS = "http://purl.org/dc/elements/1.1/";
+const EPUB_ORIGIN = "https://epub.invalid";
 
 let selectedBook = null;
 let extractedText = "";
@@ -49,16 +57,182 @@ function showLesson(sourceNote, blocks, completionMessage) {
   $("lesson").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function resolveEpubPath(reference, basePath = "") {
+  if (typeof reference !== "string" || !reference.trim()) {
+    throw new Error("مسار أحد ملفات EPUB مفقود.");
+  }
+  const baseURL = new URL(basePath, `${EPUB_ORIGIN}/`);
+  const resolvedURL = new URL(reference, baseURL);
+  if (resolvedURL.origin !== EPUB_ORIGIN) {
+    throw new Error("يتضمن EPUB مسارًا خارجيًا غير صالح.");
+  }
+  let path;
+  try {
+    path = decodeURIComponent(resolvedURL.pathname).replace(/^\/+/, "");
+  } catch {
+    throw new Error("يتضمن EPUB مسارًا بترميز غير صالح.");
+  }
+  if (!path || path.split("/").some((part) => !part || part === "." || part === "..")) {
+    throw new Error("يتضمن EPUB مسارًا غير آمن.");
+  }
+  return path;
+}
+
+function parseEpubXml(source, label) {
+  if (/<!DOCTYPE/i.test(source)) {
+    throw new Error(`ملف ${label} يستخدم DTD غير مدعوم لأسباب أمنية.`);
+  }
+  const documentNode = new DOMParser().parseFromString(source, "application/xml");
+  if (documentNode.getElementsByTagName("parsererror").length) {
+    throw new Error(`تعذر قراءة ملف ${label}؛ بنية XML غير صالحة.`);
+  }
+  return documentNode;
+}
+
+async function readEpubEntryText(entry, maxEntryBytes, budget) {
+  if (!Number.isSafeInteger(entry.uncompressedSize) || entry.uncompressedSize < 0 || entry.uncompressedSize > maxEntryBytes) {
+    throw new Error("أحد مقاطع EPUB يتجاوز حد الحجم المسموح.");
+  }
+
+  const decoder = new TextDecoder("utf-8");
+  let text = "";
+  let bytesRead = 0;
+  const writable = new WritableStream({
+    write(chunk) {
+      if (!(chunk instanceof Uint8Array)) throw new Error("أعاد ملف ZIP بيانات غير متوقعة.");
+      bytesRead += chunk.byteLength;
+      budget.used += chunk.byteLength;
+      if (bytesRead > maxEntryBytes || budget.used > MAX_EPUB_TEXT_BYTES) {
+        throw new Error("تجاوز النص المفكوك من EPUB الحد الآمن للذاكرة.");
+      }
+      text += decoder.decode(chunk, { stream: true });
+    },
+    close() {
+      text += decoder.decode();
+    }
+  });
+
+  await entry.getData(writable, { checkCrc32: true });
+  return text;
+}
+
+function extractReadableChapter(source, index) {
+  const inertSource = source
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "")
+    .replace(/<meta\b[^>]*>/gi, "")
+    .replace(/\s(?:src|srcset|imagesrcset|srcdoc|href|xlink:href|data|poster|background|action|formaction|cite|style|manifest|profile|longdesc|usemap|ping|dynsrc|lowsrc|codebase|http-equiv|content)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  const chapterDocument = new DOMParser().parseFromString(inertSource, "text/html");
+  chapterDocument.querySelectorAll("script, style, noscript, template, svg, iframe, object, embed, form").forEach((node) => node.remove());
+  const body = chapterDocument.body;
+  if (!body) return null;
+
+  const heading = body.querySelector("h1, h2, h3, h4")?.textContent?.trim()
+    || chapterDocument.title?.trim()
+    || `مقطع ${index + 1}`;
+  body.querySelectorAll("br").forEach((node) => node.replaceWith(chapterDocument.createTextNode("\n")));
+  body.querySelectorAll("p, div, section, article, h1, h2, h3, h4, li, blockquote, pre, tr").forEach((node) => {
+    node.prepend(chapterDocument.createTextNode("\n"));
+    node.append(chapterDocument.createTextNode("\n"));
+  });
+  const text = body.textContent
+    .replace(/\u00a0/g, " ")
+    .replace(/[\t\f\v ]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return text ? { title: heading, text } : null;
+}
+
+function formatEpubChapter(chapter) {
+  return chapter.text.startsWith(chapter.title)
+    ? chapter.text
+    : `${chapter.title}\n${chapter.text}`;
+}
+
+async function extractEpub(file) {
+  if (!window.zip?.ZipReader || !window.zip?.BlobReader) {
+    throw new Error("تعذر تحميل مكتبة EPUB المحلية. أعد تحميل الصفحة وتحقق من ملفات الموقع.");
+  }
+
+  const reader = new window.zip.ZipReader(new window.zip.BlobReader(file), {
+    strictness: "balanced",
+    checkCrc32: true
+  });
+  try {
+    const entries = new Map();
+    let entryCount = 0;
+    for await (const entry of reader.getEntriesGenerator()) {
+      entryCount += 1;
+      if (entryCount > MAX_EPUB_ENTRIES) throw new Error("يحتوي EPUB على عدد مفرط من الملفات.");
+      if (entries.has(entry.filename)) throw new Error("يحتوي EPUB على أسماء ملفات مكررة.");
+      entries.set(entry.filename, entry);
+    }
+
+    const budget = { used: 0 };
+    const containerEntry = entries.get("META-INF/container.xml");
+    if (!containerEntry) throw new Error("لا يحتوي الملف على META-INF/container.xml؛ قد لا يكون EPUB صالحًا.");
+    const containerSource = await readEpubEntryText(containerEntry, MAX_EPUB_METADATA_BYTES, budget);
+    const containerDocument = parseEpubXml(containerSource, "container.xml");
+    const rootfile = containerDocument.getElementsByTagNameNS(EPUB_CONTAINER_NS, "rootfile")[0];
+    if (!rootfile) throw new Error("لم يُعثر على ملف تعريف الكتاب داخل EPUB.");
+
+    const packagePath = resolveEpubPath(rootfile.getAttribute("full-path"));
+    const packageEntry = entries.get(packagePath);
+    if (!packageEntry) throw new Error("ملف تعريف الكتاب المشار إليه غير موجود داخل EPUB.");
+    const packageSource = await readEpubEntryText(packageEntry, MAX_EPUB_METADATA_BYTES, budget);
+    const packageDocument = parseEpubXml(packageSource, "ملف تعريف الكتاب");
+
+    const manifestById = new Map();
+    for (const item of packageDocument.getElementsByTagNameNS(EPUB_PACKAGE_NS, "item")) {
+      const id = item.getAttribute("id");
+      if (!id || manifestById.has(id)) throw new Error("يحتوي EPUB على معرّفات موارد مكررة أو مفقودة.");
+      const mediaType = (item.getAttribute("media-type") || "").toLowerCase();
+      const properties = (item.getAttribute("properties") || "").split(/\s+/);
+      manifestById.set(id, {
+        mediaType,
+        isNavigation: properties.includes("nav"),
+        href: item.getAttribute("href")
+      });
+    }
+
+    const spine = packageDocument.getElementsByTagNameNS(EPUB_PACKAGE_NS, "spine")[0];
+    if (!spine) throw new Error("ملف تعريف EPUB لا يحتوي على ترتيب قراءة spine.");
+    const contentEntries = [];
+    for (const itemRef of spine.getElementsByTagNameNS(EPUB_PACKAGE_NS, "itemref")) {
+      const item = manifestById.get(itemRef.getAttribute("idref"));
+      if (!item) throw new Error("يشير ترتيب قراءة EPUB إلى مورد غير موجود في manifest.");
+      if (item.isNavigation || !["application/xhtml+xml", "text/html"].includes(item.mediaType)) continue;
+      const entry = entries.get(resolveEpubPath(item.href, packagePath));
+      if (!entry) throw new Error("أحد مقاطع الكتاب المشار إليها غير موجود داخل EPUB.");
+      contentEntries.push(entry);
+      if (contentEntries.length > MAX_EPUB_ENTRIES) throw new Error("يحتوي EPUB على عدد مفرط من المقاطع.");
+    }
+
+    const chapters = [];
+    for (const entry of contentEntries) {
+      const source = await readEpubEntryText(entry, MAX_EPUB_CHAPTER_BYTES, budget);
+      const chapter = extractReadableChapter(source, chapters.length);
+      if (chapter) chapters.push(chapter);
+    }
+    if (!chapters.length) throw new Error("لم يُعثر على نص HTML أو XHTML قابل للاستخراج في ترتيب قراءة EPUB.");
+
+    const title = packageDocument.getElementsByTagNameNS(EPUB_DC_NS, "title")[0]?.textContent?.trim() || "";
+    return { title, chapters };
+  } finally {
+    await reader.close();
+  }
+}
+
 async function loadBooks() {
   try {
     const books = await window.RafiqDB.getAllBooks();
     select.replaceChildren();
     const supportedBooks = books.filter((book) =>
-      ["pdf", "docx"].includes(getFileType(book)) && book.file
+      ["pdf", "docx", "epub"].includes(getFileType(book)) && book.file
     );
     if (!supportedBooks.length) {
-      select.add(new Option("لا توجد كتب PDF أو DOCX في مكتبتك", ""));
-      say("أضف ملف PDF أو DOCX من استوديو شرح الكتب أولًا. تبقى الكتب محفوظة في هذا المتصفح.");
+      select.add(new Option("لا توجد كتب PDF أو DOCX أو EPUB في مكتبتك", ""));
+      say("أضف ملف PDF أو DOCX أو EPUB من استوديو شرح الكتب أولًا. تبقى الكتب محفوظة في هذا المتصفح.");
       return;
     }
     select.add(new Option("اختر كتابًا…", ""));
@@ -93,8 +267,8 @@ select.addEventListener("change", async () => {
     if (!book || !book.file) throw new Error("لم نعثر على الملف في التخزين المحلي.");
 
     const fileType = getFileType(book);
-    if (!["pdf", "docx"].includes(fileType)) {
-      throw new Error("مساحة الدراسة تدعم حاليًا ملفات PDF وDOCX فقط.");
+    if (!["pdf", "docx", "epub"].includes(fileType)) {
+      throw new Error("مساحة الدراسة تدعم حاليًا ملفات PDF وDOCX وEPUB فقط.");
     }
     selectedBook = book;
     if (!["active", "completed"].includes(book.status)) {
@@ -115,6 +289,12 @@ select.addEventListener("change", async () => {
       return;
     }
 
+    if (fileType === "epub") {
+      extractButton.textContent = "استخرج نص الكتاب";
+      say("كتاب EPUB جاهز. عند الضغط على زر استخراج النص سيُعالج ترتيب فصوله داخل هذا المتصفح.");
+      return;
+    }
+
     startField.hidden = false;
     endField.hidden = false;
     extractButton.textContent = "استخرج الصفحات";
@@ -132,13 +312,14 @@ select.addEventListener("change", async () => {
     if (version !== selectionVersion) return;
     pdfDocument = null;
     docxText = "";
-    const label = selectedBook && getFileType(selectedBook) === "docx" ? "مستند DOCX" : "ملف PDF";
+    const fileType = selectedBook ? getFileType(selectedBook) : "pdf";
+    const label = fileType === "docx" ? "مستند DOCX" : fileType === "epub" ? "كتاب EPUB" : "ملف PDF";
     say(`تعذر فتح ${label}: ${error.message || "خطأ غير معروف"}`);
   }
 });
 
 extractButton.addEventListener("click", async () => {
-  if (!selectedBook) return say("اختر ملف PDF أو DOCX صالحًا أولًا.");
+  if (!selectedBook) return say("اختر ملف PDF أو DOCX أو EPUB صالحًا أولًا.");
   const version = selectionVersion;
 
   if (getFileType(selectedBook) === "docx") {
@@ -166,6 +347,32 @@ extractButton.addEventListener("click", async () => {
       );
     } catch (error) {
       if (version === selectionVersion) say(`تعذر استخراج نص DOCX: ${error.message || "ملف غير صالح أو تالف."}`);
+    } finally {
+      extractButton.disabled = false;
+    }
+    return;
+  }
+
+  if (getFileType(selectedBook) === "epub") {
+    if (!window.zip?.ZipReader) return say("تعذر تحميل مكتبة استخراج EPUB المحلية. أعد تحميل الصفحة وتحقق من ملفات الموقع.");
+    extractButton.disabled = true;
+    say("جارٍ استخراج مقاطع EPUB بترتيب القراءة على جهازك…");
+    try {
+      const storedBook = await window.RafiqDB.getBook(selectedBook.id);
+      if (!storedBook?.file) throw new Error("لم نعثر على ملف EPUB في التخزين المحلي.");
+      const result = await extractEpub(storedBook.file);
+      if (version !== selectionVersion) return;
+      const bookTitle = result.title ? ` — ${result.title}` : "";
+      extractedText = result.chapters.map(formatEpubChapter).join("\n\n");
+      extractedScopeLabel = "الكتاب كاملًا";
+      extractedPageNumber = null;
+      showLesson(
+        `المصدر: ${selectedBook.name}${bookTitle} — مقاطع النص مستخرجة بترتيب القراءة في EPUB.`,
+        result.chapters.map(formatEpubChapter),
+        `اكتمل استخراج ${result.chapters.length} مقطعًا نصيًا محليًا. لا تُستخرج الصور أو الوسائط أو الصفحات المشفرة.`
+      );
+    } catch (error) {
+      if (version === selectionVersion) say(`تعذر استخراج نص EPUB: ${error.message || "ملف غير صالح أو تالف."}`);
     } finally {
       extractButton.disabled = false;
     }
