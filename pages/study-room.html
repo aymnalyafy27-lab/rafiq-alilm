@@ -27,7 +27,7 @@
     .btn.secondary { background: #e9f0ed; color: #173548; }
     .btn:disabled { opacity: .55; cursor: wait; }
     .status { margin-top: 12px; color: #586c65; min-height: 24px; }
-    .page-excerpt { border-right: 4px solid #86a992; padding: 14px 16px; margin: 12px 0; background: #f7f9f6; border-radius: 8px; white-space: pre-wrap; line-height: 1.9; }
+    .page-excerpt { border-right: 4px solid #86a992; padding: 14px 16px; margin: 12px 0; background: #f7f9f6; border-radius: 8px; white-space: pre-wrap; line-height: 1.9; max-height: min(70vh, 620px); overflow: auto; }
     .lesson-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .lesson-card h3 { margin-top: 0; }
     .lesson-card p { line-height: 1.8; color: #5d6b67; }
@@ -68,18 +68,18 @@
   <section class="room-intro">
     <span class="eyebrow">دراسة ذاتية مع خيار مساعد سحابي</span>
     <h1>ادرس كتابك خطوة بخطوة</h1>
-    <p>اختر صفحات من كتاب PDF محفوظ في مكتبتك، واستخرج نصها على جهازك. يمكنك تحليلها بنفسك، أو سؤال أحد المزودين الذكيين بعد إعداد الخدمة والموافقة على إرسال المقتطف.</p>
-    <div class="privacy">تظل ملفاتك وملاحظاتك في هذا المتصفح. عند اختيار المساعد والموافقة، يُرسل النص المستخرج والسؤال فقط إلى المزود المحدد. في وضع المقارنة تُرسل البيانات لكل المزودين المفعّلين، ثم ترسل الردود إلى مزود واحد لمحاولة جمعها.</div>
+    <p>اختر صفحات من PDF أو مستند DOCX محفوظ في مكتبتك. يُستخرج نص PDF ضمن نطاق صفحات تختاره، بينما يُستخرج نص DOCX كاملًا على جهازك. يمكنك تحليل النص بنفسك، أو سؤال أحد المزودين الذكيين بعد إعداد الخدمة والموافقة على الإرسال.</p>
+    <div class="privacy">تظل ملفاتك والنص المستخرج وملاحظاتك في هذا المتصفح. عند اختيار المساعد والموافقة، يُرسل السؤال وحتى 12,000 حرف من النص المستخرج إلى المزود المحدد. في وضع المقارنة تُرسل البيانات لكل المزودين المفعّلين، ثم ترسل الردود إلى مزود واحد لمحاولة جمعها. لا يُرسل شيء قبل الموافقة.</div>
   </section>
 
   <section class="room-panel">
     <h2>١. اختر جزءًا من الكتاب</h2>
-    <p>للحفاظ على سرعة الهاتف، اختر حتى ٨ صفحات في كل مرة. تعمل هذه الأداة حاليًا مع ملفات PDF النصية؛ ملفات PDF المصورة قد تحتاج OCR غير متاح في هذه المرحلة.</p>
+    <p>للحفاظ على سرعة الهاتف، اختر حتى ٨ صفحات من PDF في كل مرة. يستخرج DOCX النص الخام من المستند كاملًا دون الاحتفاظ بالتنسيق أو الصور المضمنة. تعمل القراءة محليًا باستخدام مكتبة مضمنة؛ لا يتوفر بعد استخراج EPUB أو OCR لصفحات PDF المصورة.</p>
     <div class="controls">
       <div class="field"><label for="book">الكتاب</label><select id="book"><option value="">جارٍ تحميل الكتب…</option></select></div>
-      <div class="field"><label for="start">من صفحة</label><input id="start" type="number" min="1" value="1"></div>
-      <div class="field"><label for="end">إلى صفحة</label><input id="end" type="number" min="1" value="3"></div>
-      <button id="extract" class="btn">استخرج الصفحات</button>
+      <div class="field" hidden><label for="start">من صفحة</label><input id="start" type="number" min="1" value="1"></div>
+      <div class="field" hidden><label for="end">إلى صفحة</label><input id="end" type="number" min="1" value="3"></div>
+      <button id="extract" class="btn">استخرج المحتوى</button>
     </div>
     <div id="status" class="status" role="status" aria-live="polite"></div>
   </section>
@@ -107,12 +107,12 @@
         <select id="ai-provider" disabled><option value="">جارٍ التحقق من الإعداد…</option></select>
       </div>
       <div class="field" style="margin-top: 14px;">
-        <label for="ai-question">ما السؤال الذي تريد شرحه من هذه الصفحات؟</label>
+        <label for="ai-question">ما السؤال الذي تريد شرحه من النص المستخرج؟</label>
         <textarea id="ai-question" class="ai-question" maxlength="1500" placeholder="مثال: اشرح الفكرة والسبب المذكور في النص، ثم أعطني مثالًا يوميًا."></textarea>
       </div>
       <label class="ai-consent" for="ai-consent">
         <input id="ai-consent" type="checkbox">
-        <span>أوافق على إرسال السؤال والنص المستخرج من الصفحات المختارة إلى المزود الظاهر أعلاه. إذا اخترت المقارنة، أوافق على إرساله إلى كل المزودين النشطين ومحاولة جمع ردودهم. لا تضع في المقتطف بيانات شخصية أو سرية.</span>
+        <span>أوافق على إرسال السؤال وحتى 12,000 حرف من النص المستخرج إلى المزود الظاهر أعلاه. إذا اخترت المقارنة، أوافق على إرساله إلى كل المزودين النشطين ومحاولة جمع ردودهم. يبقى النص الكامل والملف في هذا المتصفح. لا تضع بيانات شخصية أو سرية في المقتطف.</span>
       </label>
       <button id="ai-ask" class="btn" disabled>اطلب الشرح</button>
       <div id="ai-status" class="status" role="status" aria-live="polite"></div>
@@ -134,6 +134,7 @@
 <script src="../js/db.js"></script>
 <script src="../js/study-data.js"></script>
 <script src="../js/ai-config.js"></script>
+<script src="../vendor/mammoth/mammoth.browser.min.js"></script>
 <script type="module" src="../js/study-room.js"></script>
 </body>
 </html>

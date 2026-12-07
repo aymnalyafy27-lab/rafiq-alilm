@@ -96,7 +96,7 @@ export function initializeStudyAI(getStudyContext) {
   askButton.addEventListener("click", async () => {
     const context = getStudyContext();
     if (!context?.excerpt) {
-      status.textContent = "استخرج صفحات الكتاب أولًا.";
+      status.textContent = "استخرج محتوى الكتاب أولًا.";
       return;
     }
     if (!consentInput.checked) {
