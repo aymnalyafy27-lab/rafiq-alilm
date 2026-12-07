@@ -28,6 +28,11 @@
     .btn:disabled { opacity: .55; cursor: wait; }
     .status { margin-top: 12px; color: #586c65; min-height: 24px; }
     .page-excerpt { border-right: 4px solid #86a992; padding: 14px 16px; margin: 12px 0; background: #f7f9f6; border-radius: 8px; white-space: pre-wrap; line-height: 1.9; max-height: min(70vh, 620px); overflow: auto; }
+    .book-outline { margin: 12px 0; padding: 13px 16px; border: 1px solid #dce5df; border-radius: 10px; background: #fbfcfa; }
+    .book-outline summary { cursor: pointer; font-weight: 700; color: #173548; }
+    .book-outline-list { margin: 10px 0 0; padding-inline-start: 24px; line-height: 1.8; }
+    .book-outline-list > li { margin: 7px 0; }
+    .book-outline-note { margin: 8px 0 0; font-size: 12px; color: #72817c; }
     .lesson-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .lesson-card h3 { margin-top: 0; }
     .lesson-card p { line-height: 1.8; color: #5d6b67; }
@@ -74,7 +79,7 @@
 
   <section class="room-panel">
     <h2>١. اختر جزءًا من الكتاب</h2>
-    <p>للحفاظ على سرعة الهاتف، اختر حتى ٨ صفحات من PDF في كل مرة. يستخرج DOCX النص الخام كاملًا. يستخرج EPUB نص مقاطع HTML/XHTML بترتيب القراءة، مع حدود لحجم الملفات وعددها لحماية الذاكرة. لا تُستخرج الصور أو الوسائط أو المحتويات المشفرة، ولا يتوفر OCR لصفحات PDF المصورة.</p>
+    <p>للحفاظ على سرعة الهاتف، اختر حتى ٨ صفحات من PDF في كل مرة. يستخرج DOCX النص الخام كاملًا. يستخرج EPUB نص مقاطع HTML/XHTML بترتيب القراءة ويعرض فهرسًا للعناوين H1–H6 (حتى ١٠٠٠ عنوان)، مع حدود لحجم الملفات وعددها لحماية الذاكرة. لا تُستخرج الصور أو الوسائط أو المحتويات المشفرة، ولا يتوفر OCR لصفحات PDF المصورة.</p>
     <div class="controls">
       <div class="field"><label for="book">الكتاب</label><select id="book"><option value="">جارٍ تحميل الكتب…</option></select></div>
       <div class="field" hidden><label for="start">من صفحة</label><input id="start" type="number" min="1" value="1"></div>
@@ -88,6 +93,11 @@
     <div class="room-panel">
       <h2>٢. اقرأ النص وحدد فكرته</h2>
       <p>النص أدناه مستخرج من الكتاب نفسه. اقرأه، ثم اكتب الفكرة الأساسية بكلماتك.</p>
+      <details id="book-outline" class="book-outline" hidden>
+        <summary id="book-outline-summary">بنية الكتاب</summary>
+        <ol id="book-outline-list" class="book-outline-list"></ol>
+        <p class="book-outline-note">يعرض الفهرس عناوين H1 إلى H6 بترتيب القراءة، وبحد أقصى ١٠٠٠ عنوان حفاظًا على أداء المتصفح.</p>
+      </details>
       <div id="excerpts"></div>
       <p id="source" class="source-note"></p>
     </div>

@@ -12,6 +12,7 @@ const MAX_EPUB_ENTRIES = 5_000;
 const MAX_EPUB_METADATA_BYTES = 2 * 1024 * 1024;
 const MAX_EPUB_CHAPTER_BYTES = 6 * 1024 * 1024;
 const MAX_EPUB_TEXT_BYTES = 24 * 1024 * 1024;
+const MAX_EPUB_HEADINGS = 1_000;
 const EPUB_CONTAINER_NS = "urn:oasis:names:tc:opendocument:xmlns:container";
 const EPUB_PACKAGE_NS = "http://www.idpf.org/2007/opf";
 const EPUB_DC_NS = "http://purl.org/dc/elements/1.1/";
@@ -38,6 +39,8 @@ function resetExtractedContent() {
   extractedScopeLabel = "لم يُحدد";
   extractedPageNumber = null;
   $("excerpts").replaceChildren();
+  $("book-outline-list").replaceChildren();
+  $("book-outline").hidden = true;
   $("source").textContent = "";
   $("lesson").hidden = true;
 }
@@ -116,7 +119,7 @@ async function readEpubEntryText(entry, maxEntryBytes, budget) {
   return text;
 }
 
-function extractReadableChapter(source, index) {
+function extractReadableChapter(source, index, headingLimit) {
   const inertSource = source
     .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "")
     .replace(/<meta\b[^>]*>/gi, "")
@@ -126,11 +129,19 @@ function extractReadableChapter(source, index) {
   const body = chapterDocument.body;
   if (!body) return null;
 
-  const heading = body.querySelector("h1, h2, h3, h4")?.textContent?.trim()
+  const headingNodes = body.querySelectorAll("h1, h2, h3, h4, h5, h6");
+  const primaryHeading = headingNodes[0]?.textContent?.trim();
+  const headings = [];
+  for (const node of headingNodes) {
+    if (headings.length >= headingLimit) break;
+    const title = node.textContent?.trim();
+    if (title) headings.push({ level: Number(node.tagName.slice(1)), title });
+  }
+  const heading = primaryHeading
     || chapterDocument.title?.trim()
     || `مقطع ${index + 1}`;
   body.querySelectorAll("br").forEach((node) => node.replaceWith(chapterDocument.createTextNode("\n")));
-  body.querySelectorAll("p, div, section, article, h1, h2, h3, h4, li, blockquote, pre, tr").forEach((node) => {
+  body.querySelectorAll("p, div, section, article, h1, h2, h3, h4, h5, h6, li, blockquote, pre, tr").forEach((node) => {
     node.prepend(chapterDocument.createTextNode("\n"));
     node.append(chapterDocument.createTextNode("\n"));
   });
@@ -140,13 +151,47 @@ function extractReadableChapter(source, index) {
     .replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return text ? { title: heading, text } : null;
+  return text ? { title: heading, text, headings } : null;
 }
 
 function formatEpubChapter(chapter) {
   return chapter.text.startsWith(chapter.title)
     ? chapter.text
     : `${chapter.title}\n${chapter.text}`;
+}
+
+function renderEpubOutline(chapters) {
+  const outline = $("book-outline");
+  const list = $("book-outline-list");
+  let headingCount = 0;
+  list.replaceChildren();
+
+  chapters.forEach((chapter, index) => {
+    const chapterItem = document.createElement("li");
+    const chapterTitle = document.createElement("strong");
+    chapterTitle.textContent = `${index + 1}. ${chapter.title}`;
+    chapterItem.append(chapterTitle);
+
+    const subheadings = chapter.headings.filter((heading, headingIndex) =>
+      !(headingIndex === 0 && heading.title === chapter.title)
+    );
+    headingCount += chapter.headings.length;
+    if (subheadings.length) {
+      const nestedList = document.createElement("ol");
+      subheadings.forEach((heading) => {
+        const headingItem = document.createElement("li");
+        headingItem.className = "epub-outline-heading";
+        headingItem.style.paddingInlineStart = `${Math.max(0, Math.min(5, heading.level - 1)) * 12}px`;
+        headingItem.textContent = heading.title;
+        nestedList.append(headingItem);
+      });
+      chapterItem.append(nestedList);
+    }
+    list.append(chapterItem);
+  });
+
+  $("book-outline-summary").textContent = `بنية الكتاب — المقاطع: ${chapters.length}؛ العناوين المستخرجة: ${headingCount}`;
+  outline.hidden = chapters.length === 0;
 }
 
 async function extractEpub(file) {
@@ -209,10 +254,14 @@ async function extractEpub(file) {
     }
 
     const chapters = [];
+    let remainingHeadings = MAX_EPUB_HEADINGS;
     for (const entry of contentEntries) {
       const source = await readEpubEntryText(entry, MAX_EPUB_CHAPTER_BYTES, budget);
-      const chapter = extractReadableChapter(source, chapters.length);
-      if (chapter) chapters.push(chapter);
+      const chapter = extractReadableChapter(source, chapters.length, remainingHeadings);
+      if (chapter) {
+        remainingHeadings -= chapter.headings.length;
+        chapters.push(chapter);
+      }
     }
     if (!chapters.length) throw new Error("لم يُعثر على نص HTML أو XHTML قابل للاستخراج في ترتيب قراءة EPUB.");
 
@@ -371,6 +420,7 @@ extractButton.addEventListener("click", async () => {
         result.chapters.map(formatEpubChapter),
         `اكتمل استخراج ${result.chapters.length} مقطعًا نصيًا محليًا. لا تُستخرج الصور أو الوسائط أو الصفحات المشفرة.`
       );
+      renderEpubOutline(result.chapters);
     } catch (error) {
       if (version === selectionVersion) say(`تعذر استخراج نص EPUB: ${error.message || "ملف غير صالح أو تالف."}`);
     } finally {
