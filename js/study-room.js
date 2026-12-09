@@ -41,9 +41,10 @@ function renderSearchableExcerpts() {
   let resultCount = 0;
   let matchingBlockCount = 0;
 
-  excerptBlocks.forEach((text) => {
+  excerptBlocks.forEach((text, blockIndex) => {
     const block = document.createElement("div");
     block.className = "page-excerpt";
+    block.dataset.excerptIndex = String(blockIndex);
     if (!normalizedQuery) {
       block.textContent = text;
       fragment.append(block);
@@ -130,6 +131,18 @@ $("copy-search-results").addEventListener("click", async () => {
   } catch {
     $("excerpt-search-status").textContent = "تعذر النسخ التلقائي. انسخ المقاطع الظاهرة يدويًا.";
   }
+});
+
+$("book-outline-list").addEventListener("click", (event) => {
+  const targetButton = event.target.closest("[data-outline-target]");
+  if (!targetButton || !$("book-outline-list").contains(targetButton)) return;
+  const excerptIndex = targetButton.dataset.outlineTarget;
+  $("excerpt-search").value = "";
+  window.clearTimeout(excerptSearchTimer);
+  renderSearchableExcerpts();
+  const targetExcerpt = [...$("excerpts").querySelectorAll(".page-excerpt")]
+    .find((block) => block.dataset.excerptIndex === excerptIndex);
+  targetExcerpt?.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 function getFileType(book) {
@@ -272,7 +285,10 @@ function renderEpubOutline(chapters) {
 
   chapters.forEach((chapter, index) => {
     const chapterItem = document.createElement("li");
-    const chapterTitle = document.createElement("strong");
+    const chapterTitle = document.createElement("button");
+    chapterTitle.type = "button";
+    chapterTitle.className = "epub-outline-jump";
+    chapterTitle.dataset.outlineTarget = String(index);
     chapterTitle.textContent = `${index + 1}. ${chapter.title}`;
     chapterItem.append(chapterTitle);
 
