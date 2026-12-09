@@ -306,6 +306,12 @@ function renderEpubOutline(chapters) {
     chapterTitle.dataset.outlineTarget = String(index);
     chapterTitle.textContent = `${index + 1}. ${chapter.title}`;
     chapterItem.append(chapterTitle);
+    let wordCount = 0;
+    for (const match of chapter.text.matchAll(/\S+/gu)) wordCount += 1;
+    const countLabel = document.createElement("span");
+    countLabel.className = "epub-outline-count";
+    countLabel.textContent = ` — ${wordCount.toLocaleString("ar")} كلمة تقريبًا`;
+    chapterItem.append(countLabel);
     const copyButton = document.createElement("button");
     copyButton.type = "button";
     copyButton.className = "epub-outline-copy";
