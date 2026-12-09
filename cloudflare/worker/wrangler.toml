@@ -15,6 +15,7 @@ limit = 10
 period = 60
 
 [vars]
+DEFAULT_AI_PROVIDER = "cloudflare"
 CLOUDFLARE_MODEL = "@cf/meta/llama-3.2-3b-instruct"
 GROQ_MODEL = "openai/gpt-oss-20b"
 OPENROUTER_MODEL = "google/gemma-4-26b-a4b-it:free"

@@ -238,9 +238,14 @@ export default {
     }
     if (url.pathname === "/api/models" && request.method === "GET") {
       const providers = listProviders(env);
+      const availableProviders = providers.filter((provider) => provider.available);
+      const configuredDefault = availableProviders.some((provider) => provider.id === env.DEFAULT_AI_PROVIDER)
+        ? env.DEFAULT_AI_PROVIDER
+        : availableProviders[0]?.id || "";
       return json(request, {
         providers,
-        compareAvailable: providers.filter((provider) => provider.available).length >= 2
+        defaultProvider: configuredDefault,
+        compareAvailable: availableProviders.length >= 2
       });
     }
     if (url.pathname !== "/api/chat" || request.method !== "POST") return json(request, { error: "المسار غير موجود." }, 404);

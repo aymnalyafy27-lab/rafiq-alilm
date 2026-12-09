@@ -69,6 +69,9 @@ export function initializeStudyAI(getStudyContext) {
       for (const provider of data.providers.filter((item) => item.available)) {
         providerSelect.add(new Option(`${provider.label} — ${provider.model}`, provider.id));
       }
+      if (data.defaultProvider && [...providerSelect.options].some((option) => option.value === data.defaultProvider)) {
+        providerSelect.value = data.defaultProvider;
+      }
       if (data.compareAvailable) {
         providerSelect.add(new Option("قارن جميع المزودين المتاحين واجمع الردود (يستهلك حصة كل مزود)", "all"));
       }
