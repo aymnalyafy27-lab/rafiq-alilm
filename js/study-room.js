@@ -27,6 +27,7 @@ let docxText = "";
 let selectionVersion = 0;
 let excerptBlocks = [];
 let excerptSearchTimer = 0;
+let activeSearchMatchIndex = -1;
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "../vendor/pdfjs/build/pdf.worker.mjs";
 
@@ -36,6 +37,7 @@ function renderSearchableExcerpts() {
   const query = $("excerpt-search").value.trim();
   const normalizedQuery = query.toLocaleLowerCase("ar");
   const fragment = document.createDocumentFragment();
+  activeSearchMatchIndex = -1;
   let resultCount = 0;
   let matchingBlockCount = 0;
 
@@ -56,6 +58,7 @@ function renderSearchableExcerpts() {
       block.append(document.createTextNode(text.slice(cursor, matchIndex)));
       const highlight = document.createElement("mark");
       highlight.textContent = text.slice(matchIndex, matchIndex + query.length);
+      highlight.dataset.searchMatch = String(resultCount + blockMatches);
       block.append(highlight);
       cursor = matchIndex + query.length;
       blockMatches += 1;
@@ -70,21 +73,49 @@ function renderSearchableExcerpts() {
   });
 
   $("excerpts").replaceChildren(fragment);
+  activeSearchMatchIndex = resultCount ? 0 : -1;
+  updateSearchNavigation(false);
   if (!query) {
     $("excerpt-search-status").textContent = excerptBlocks.length
       ? "اكتب كلمة أو عبارة للبحث محليًا في النص المستخرج."
       : "";
   } else if (resultCount) {
-    $("excerpt-search-status").textContent = `عُثر على ${resultCount} نتيجة في ${matchingBlockCount} مقطع.`;
+    $("excerpt-search-status").textContent = `عُثر على ${resultCount} نتيجة في ${matchingBlockCount} مقطع. النتيجة الحالية 1 من ${resultCount}.`;
   } else {
     $("excerpt-search-status").textContent = "لا توجد نتائج مطابقة في النص المستخرج.";
   }
+}
+
+function updateSearchNavigation(announcePosition = true) {
+  const matches = $("excerpts").querySelectorAll("mark[data-search-match]");
+  const hasMatches = matches.length > 0;
+  $("search-previous").disabled = !hasMatches;
+  $("search-next").disabled = !hasMatches;
+  matches.forEach((match, index) => {
+    const isCurrent = index === activeSearchMatchIndex;
+    match.classList.toggle("current-search-match", isCurrent);
+    if (isCurrent) match.setAttribute("aria-current", "location");
+    else match.removeAttribute("aria-current");
+  });
+  if (announcePosition && hasMatches) {
+    $("excerpt-search-status").textContent = `النتيجة الحالية ${activeSearchMatchIndex + 1} من ${matches.length}.`;
+  }
+}
+
+function moveSearchMatch(direction) {
+  const matches = $("excerpts").querySelectorAll("mark[data-search-match]");
+  if (!matches.length) return;
+  activeSearchMatchIndex = (activeSearchMatchIndex + direction + matches.length) % matches.length;
+  updateSearchNavigation();
+  matches[activeSearchMatchIndex].scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 $("excerpt-search").addEventListener("input", () => {
   window.clearTimeout(excerptSearchTimer);
   excerptSearchTimer = window.setTimeout(renderSearchableExcerpts, 120);
 });
+$("search-previous").addEventListener("click", () => moveSearchMatch(-1));
+$("search-next").addEventListener("click", () => moveSearchMatch(1));
 
 function getFileType(book) {
   return String(book?.fileType || "").toLowerCase();
@@ -93,6 +124,7 @@ function getFileType(book) {
 function resetExtractedContent() {
   extractedText = "";
   excerptBlocks = [];
+  activeSearchMatchIndex = -1;
   window.clearTimeout(excerptSearchTimer);
   extractedScopeLabel = "لم يُحدد";
   extractedPageNumber = null;

@@ -31,6 +31,9 @@
     .excerpt-search { margin: 14px 0; }
     .excerpt-search .status { font-size: 13px; }
     .page-excerpt mark { background: #fff0a6; color: #173548; border-radius: 3px; padding: 0 2px; }
+    .page-excerpt mark.current-search-match { background: #f6b73c; outline: 2px solid #b06a00; }
+    .search-navigation { display: flex; gap: 8px; margin-top: 8px; }
+    .search-navigation .btn { padding: 8px 12px; }
     .book-outline { margin: 12px 0; padding: 13px 16px; border: 1px solid #dce5df; border-radius: 10px; background: #fbfcfa; }
     .book-outline summary { cursor: pointer; font-weight: 700; color: #173548; }
     .book-outline-list { margin: 10px 0 0; padding-inline-start: 24px; line-height: 1.8; }
@@ -100,6 +103,10 @@
         <label for="excerpt-search">ابحث في النص المستخرج</label>
         <input id="excerpt-search" type="search" maxlength="100" autocomplete="off" placeholder="اكتب كلمة أو عبارة…">
         <div id="excerpt-search-status" class="status" role="status" aria-live="polite"></div>
+        <div class="search-navigation" aria-label="التنقل بين نتائج البحث">
+          <button id="search-previous" class="btn secondary" type="button" disabled>النتيجة السابقة</button>
+          <button id="search-next" class="btn secondary" type="button" disabled>النتيجة التالية</button>
+        </div>
       </div>
       <details id="book-outline" class="book-outline" hidden>
         <summary id="book-outline-summary">بنية الكتاب</summary>
@@ -154,6 +161,6 @@
 <script src="../js/ai-config.js"></script>
 <script src="../vendor/mammoth/mammoth.browser.min.js"></script>
 <script src="../vendor/zip-js/zip.min.js"></script>
-<script type="module" src="../js/study-room.js"></script>
+<script type="module" src="../js/study-room.js?v=search-navigation-20261209"></script>
 </body>
 </html>
