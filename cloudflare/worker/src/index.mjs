@@ -9,6 +9,8 @@ const MAX_QUESTION_CHARS = 1_500;
 const MAX_BODY_BYTES = 24_000;
 const MAX_OUTPUT_TOKENS = 900;
 const MAX_SYNTHESIS_TOKENS = 1800;
+const HARD_MAX_OUTPUT_TOKENS = 1200;
+const HARD_MAX_SYNTHESIS_TOKENS = 2400;
 const DEFAULT_OPENROUTER_MODEL = "google/gemma-4-26b-a4b-it:free";
 const DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b";
 const DEFAULT_CLOUDFLARE_MODEL = "@cf/meta/llama-3.2-3b-instruct";
@@ -27,8 +29,8 @@ const GROQ_MODELS = new Set([
 ]);
 const GEMINI_MODELS = new Set(["gemini-3.8-flash"]);
 const ANTHROPIC_MODELS = new Set(["claude-sonnet-5-5"]);
-const OPENAI_MODELS = new Set(["gpt-6.1-terra"]);
-const DEEPSEEK_MODELS = new Set(["deepseek-flash"]);
+const OPENAI_MODELS = new Set(["gpt-6.1-terra", "gpt-6-luna"]);
+const DEEPSEEK_MODELS = new Set(["deepseek-flash", "deepseek-v4-pro"]);
 
 const PROVIDER_LABELS = {
   cloudflare: "Cloudflare Workers AI",
@@ -42,6 +44,29 @@ const PROVIDER_LABELS = {
 
 function paidProvidersEnabled(env) {
   return env.ENABLE_PAID_AI_PROVIDERS === "true";
+}
+
+function providerFlagEnabled(env, name, defaultEnabled) {
+  const value = env[name];
+  return value === undefined ? defaultEnabled : value === "true";
+}
+
+function paidProviderEnabled(env, name) {
+  return paidProvidersEnabled(env) && providerFlagEnabled(env, name, false);
+}
+
+function configuredTokenLimit(env, name, fallback, hardMaximum) {
+  const value = Number(env[name]);
+  if (!Number.isInteger(value) || value < 1) return fallback;
+  return Math.min(value, hardMaximum);
+}
+
+function answerTokenLimit(env) {
+  return configuredTokenLimit(env, "AI_MAX_OUTPUT_TOKENS", MAX_OUTPUT_TOKENS, HARD_MAX_OUTPUT_TOKENS);
+}
+
+function synthesisTokenLimit(env) {
+  return configuredTokenLimit(env, "AI_MAX_SYNTHESIS_TOKENS", MAX_SYNTHESIS_TOKENS, HARD_MAX_SYNTHESIS_TOKENS);
 }
 
 function json(request, data, status = 200, extraHeaders = {}) {
@@ -108,46 +133,46 @@ function listProviders(env) {
       id: "cloudflare",
       label: PROVIDER_LABELS.cloudflare,
       model: env.CLOUDFLARE_MODEL || DEFAULT_CLOUDFLARE_MODEL,
-      available: Boolean(env.AI && typeof env.AI.run === "function")
+      available: Boolean(env.AI && typeof env.AI.run === "function") && providerFlagEnabled(env, "ENABLE_CLOUDFLARE_AI", true)
     },
     {
       id: "groq",
       label: PROVIDER_LABELS.groq,
       model: env.GROQ_MODEL || DEFAULT_GROQ_MODEL,
-      available: Boolean(env.GROQ_API_KEY)
+      available: Boolean(env.GROQ_API_KEY) && providerFlagEnabled(env, "ENABLE_GROQ", true)
     },
     {
       id: "openrouter",
       label: PROVIDER_LABELS.openrouter,
       model: env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL,
-      available: Boolean(env.OPENROUTER_API_KEY)
+      available: Boolean(env.OPENROUTER_API_KEY) && providerFlagEnabled(env, "ENABLE_OPENROUTER", true)
     },
     {
       id: "gemini",
       label: PROVIDER_LABELS.gemini,
       model: env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
-      available: Boolean(env.GEMINI_API_KEY) && paidProvidersEnabled(env),
+      available: Boolean(env.GEMINI_API_KEY) && paidProviderEnabled(env, "ENABLE_GEMINI"),
       billing: "conditional"
     },
     {
       id: "anthropic",
       label: PROVIDER_LABELS.anthropic,
       model: env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL,
-      available: Boolean(env.ANTHROPIC_API_KEY) && paidProvidersEnabled(env),
+      available: Boolean(env.ANTHROPIC_API_KEY) && paidProviderEnabled(env, "ENABLE_ANTHROPIC"),
       billing: "usage"
     },
     {
       id: "openai",
       label: PROVIDER_LABELS.openai,
       model: env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL,
-      available: Boolean(env.OPENAI_API_KEY) && paidProvidersEnabled(env),
+      available: Boolean(env.OPENAI_API_KEY) && paidProviderEnabled(env, "ENABLE_OPENAI"),
       billing: "usage"
     },
     {
       id: "deepseek",
       label: PROVIDER_LABELS.deepseek,
       model: env.DEEPSEEK_MODEL || DEFAULT_DEEPSEEK_MODEL,
-      available: Boolean(env.DEEPSEEK_API_KEY) && paidProvidersEnabled(env),
+      available: Boolean(env.DEEPSEEK_API_KEY) && paidProviderEnabled(env, "ENABLE_DEEPSEEK"),
       billing: "usage"
     }
   ].map((provider) => {
@@ -430,7 +455,11 @@ export default {
         providers,
         defaultProvider: configuredDefault,
         compareAvailable: availableProviders.length >= 2,
-        paidProvidersEnabled: paidProvidersEnabled(env)
+        paidProvidersEnabled: paidProvidersEnabled(env),
+        limits: {
+          answerTokens: answerTokenLimit(env),
+          synthesisTokens: synthesisTokenLimit(env)
+        }
       });
     }
     if (url.pathname !== "/api/chat" || request.method !== "POST") return json(request, { error: "المسار غير موجود." }, 404);
@@ -467,7 +496,7 @@ export default {
       if (payload.provider === "all") {
         const responses = await Promise.all(available.map(async (provider) => {
           try {
-            return { ...(await callProvider(provider.id, payload, env)), ok: true };
+            return { ...(await callProvider(provider.id, payload, env, answerTokenLimit(env))), ok: true };
           } catch (error) {
             return { provider: provider.id, label: provider.label, model: provider.model, ok: false, error: error.message || "تعذر الاتصال بالمزود." };
           }
@@ -492,7 +521,7 @@ export default {
               "لا تخترع حقائق أو أسبابًا أو فوائد على أنها من الكتاب. ميّز المثال والاستنتاج التوضيحي عن المعلومة المنقولة، وقل صراحة إذا لم يذكر النص سببًا أو فائدة محددة.",
               "اكتب بلغة عربية فصحى مبسطة، واشرح السبب والكيفية خطوة خطوة، واستعمل مثالًا ملموسًا كلما أمكن."
             ].join("\n")
-          }, env, MAX_SYNTHESIS_TOKENS);
+          }, env, synthesisTokenLimit(env));
           synthesis = result.answer;
         } catch {
           synthesis = "تعذر جمع الردود آليًا؛ راجع الإجابات الأصلية أدناه.";
@@ -508,7 +537,7 @@ export default {
         });
       }
 
-      const result = await callProvider(selected.id, payload, env);
+      const result = await callProvider(selected.id, payload, env, answerTokenLimit(env));
       return json(request, { success: true, ...result });
     } catch (error) {
       const message = error.message || "تعذر تنفيذ الطلب.";

@@ -78,7 +78,7 @@ test("يرفض قيمة افتراضية غير متاحة ويختار أول �
 });
 
 test("يجيب من Workers AI عبر الحصة المحددة ويحافظ على التعليمات العربية", async () => {
-  const { env, calls } = makeEnv();
+  const { env, calls } = makeEnv({ AI_MAX_OUTPUT_TOKENS: "1100" });
   const response = await worker.fetch(makeRequest("/api/chat", { method: "POST", body: validPayload }), env);
   const data = await response.json();
   assert.equal(response.status, 200);
@@ -86,10 +86,31 @@ test("يجيب من Workers AI عبر الحصة المحددة ويحافظ ع�
   assert.equal(data.answer, "شرح تجريبي من المحاكاة.");
   const aiCall = calls.find((call) => call.model);
   assert.equal(aiCall.model, "@cf/meta/llama-3.2-3b-instruct");
+  assert.equal(aiCall.input.max_tokens, 1100);
   assert.match(aiCall.input.messages[0].content, /مدرس عربي/);
   assert.match(aiCall.input.messages[0].content, /لا تخمّن/);
   assert.match(aiCall.input.messages[1].content, /<study_excerpt>/);
   assert.deepEqual(calls.find((call) => call.rateLimit).rateLimit, { key: "unknown", delta: 1 });
+});
+
+test("يضبط Worker حدود أطوال الإجابات مع سقف وبدائل آمنة للإعداد غير الصالح", async () => {
+  const { env } = makeEnv({
+    AI_MAX_OUTPUT_TOKENS: "99999",
+    AI_MAX_SYNTHESIS_TOKENS: "0"
+  });
+  const response = await worker.fetch(makeRequest("/api/models"), env);
+  const data = await response.json();
+  assert.deepEqual(data.limits, { answerTokens: 1200, synthesisTokens: 1800 });
+});
+
+test("يعيد حدود الرموز الصالحة المهيأة في Worker", async () => {
+  const { env } = makeEnv({
+    AI_MAX_OUTPUT_TOKENS: "1000",
+    AI_MAX_SYNTHESIS_TOKENS: "2200"
+  });
+  const response = await worker.fetch(makeRequest("/api/models"), env);
+  const data = await response.json();
+  assert.deepEqual(data.limits, { answerTokens: 1000, synthesisTokens: 2200 });
 });
 
 test("يرفض طلبًا غير صالح قبل استهلاك الحصة أو استدعاء النموذج", async () => {
@@ -129,6 +150,10 @@ test("يعرض Gemini وClaude عند وجود الأسرار من دون كشف
   const { env } = makeEnv({
     DEFAULT_AI_PROVIDER: "anthropic",
     ENABLE_PAID_AI_PROVIDERS: "true",
+    ENABLE_GEMINI: "true",
+    ENABLE_ANTHROPIC: "true",
+    ENABLE_OPENAI: "true",
+    ENABLE_DEEPSEEK: "true",
     GEMINI_API_KEY: "gemini-test-secret",
     ANTHROPIC_API_KEY: "anthropic-test-secret",
     OPENAI_API_KEY: "openai-test-secret",
@@ -151,8 +176,27 @@ test("يعرض Gemini وClaude عند وجود الأسرار من دون كشف
   assert.ok(data.providers.every((provider) => !JSON.stringify(provider).includes("test-secret")));
 });
 
+test("يحترم مفاتيح تشغيل المزودين المستقلة في Worker", async () => {
+  const { env } = makeEnv({
+    ENABLE_CLOUDFLARE_AI: "false",
+    ENABLE_GROQ: "false",
+    ENABLE_PAID_AI_PROVIDERS: "true",
+    ENABLE_OPENAI: "true",
+    OPENAI_API_KEY: "openai-test-secret",
+    DEEPSEEK_API_KEY: "deepseek-test-secret",
+    OPENROUTER_API_KEY: "openrouter-test-secret"
+  });
+  const response = await worker.fetch(makeRequest("/api/models"), env);
+  const { providers } = await response.json();
+  assert.equal(providers.find((provider) => provider.id === "cloudflare").available, false);
+  assert.equal(providers.find((provider) => provider.id === "groq").available, false);
+  assert.equal(providers.find((provider) => provider.id === "openrouter").available, true);
+  assert.equal(providers.find((provider) => provider.id === "openai").available, true);
+  assert.equal(providers.find((provider) => provider.id === "deepseek").available, false);
+});
+
 test("يرفض Worker طلب Gemini إذا غابت موافقة التكلفة قبل استهلاك الحصة", async () => {
-  const { env, calls } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", GEMINI_API_KEY: "gemini-test-secret" });
+  const { env, calls } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", ENABLE_GEMINI: "true", GEMINI_API_KEY: "gemini-test-secret" });
   const response = await worker.fetch(makeRequest("/api/chat", {
     method: "POST",
     body: { ...validPayload, provider: "gemini" }
@@ -170,7 +214,7 @@ test("يرسل Gemini عقد generateContent ومفتاحه في الترويس�
     return Response.json({ candidates: [{ content: { parts: [{ text: "إجابة Gemini تجريبية." }] } }] });
   };
   try {
-    const { env, calls } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", GEMINI_API_KEY: "gemini-test-secret" });
+    const { env, calls } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", ENABLE_GEMINI: "true", GEMINI_API_KEY: "gemini-test-secret" });
     const response = await worker.fetch(makeRequest("/api/chat", {
       method: "POST",
       body: { ...validPayload, provider: "gemini", costConsent: true }
@@ -198,7 +242,7 @@ test("يرسل Anthropic Messages مع الترويسات وmax_tokens المط�
     return Response.json({ content: [{ type: "text", text: "إجابة Claude تجريبية." }] });
   };
   try {
-    const { env } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", ANTHROPIC_API_KEY: "anthropic-test-secret" });
+    const { env } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", ENABLE_ANTHROPIC: "true", ANTHROPIC_API_KEY: "anthropic-test-secret" });
     const response = await worker.fetch(makeRequest("/api/chat", {
       method: "POST",
       body: { ...validPayload, provider: "anthropic", costConsent: true }
@@ -225,7 +269,12 @@ test("يجمع ردود مزودين ويحسب الوزن على جميع ال�
     candidates: [{ content: { parts: [{ text: "شرح Gemini يتضمن مثالًا." }] } }]
   });
   try {
-    const { env, calls } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", GEMINI_API_KEY: "gemini-test-secret" });
+    const { env, calls } = makeEnv({
+      ENABLE_PAID_AI_PROVIDERS: "true",
+      ENABLE_GEMINI: "true",
+      GEMINI_API_KEY: "gemini-test-secret",
+      AI_MAX_SYNTHESIS_TOKENS: "2200"
+    });
     const response = await worker.fetch(makeRequest("/api/chat", {
       method: "POST",
       body: { ...validPayload, provider: "all", costConsent: true }
@@ -238,6 +287,7 @@ test("يجمع ردود مزودين ويحسب الوزن على جميع ال�
     assert.ok(data.responses.every((item) => item.ok));
     assert.deepEqual(calls.find((call) => call.rateLimit).rateLimit, { key: "unknown", delta: 3 });
     const synthesisCall = calls.filter((call) => call.model).at(-1);
+    assert.equal(synthesisCall.input.max_tokens, 2200);
     assert.match(synthesisCall.input.messages[1].content, /نص الكتاب/);
     assert.match(synthesisCall.input.messages[1].content, /Gemini/);
     assert.match(synthesisCall.input.messages[1].content, /فوائدها وحدودها/);
@@ -250,7 +300,7 @@ test("يحتفظ برد المزود الناجح ويجمعه عند فشل م�
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response("provider unavailable", { status: 503 });
   try {
-    const { env, calls } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", GEMINI_API_KEY: "gemini-test-secret" });
+    const { env, calls } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", ENABLE_GEMINI: "true", GEMINI_API_KEY: "gemini-test-secret" });
     const response = await worker.fetch(makeRequest("/api/chat", {
       method: "POST",
       body: { ...validPayload, provider: "all", costConsent: true }
@@ -284,6 +334,7 @@ test("يرفض OpenAI وDeepSeek بلا موافقة تكلفة قبل استه�
   for (const [provider, keyName] of [["openai", "OPENAI_API_KEY"], ["deepseek", "DEEPSEEK_API_KEY"]]) {
     const { env, calls } = makeEnv({
       ENABLE_PAID_AI_PROVIDERS: "true",
+      [provider === "openai" ? "ENABLE_OPENAI" : "ENABLE_DEEPSEEK"]: "true",
       [keyName]: `${provider}-test-secret`
     });
     const response = await worker.fetch(makeRequest("/api/chat", {
@@ -299,6 +350,7 @@ test("يرفض OpenAI وDeepSeek بلا موافقة تكلفة قبل استه�
 test("يوقف المزود المدفوع إذا كان محدد الاستخدام المخصص غير مهيأ", async () => {
   const { env, calls } = makeEnv({
     ENABLE_PAID_AI_PROVIDERS: "true",
+    ENABLE_OPENAI: "true",
     OPENAI_API_KEY: "openai-test-secret",
     PAID_AI_RATE_LIMITER: undefined
   });
@@ -324,6 +376,8 @@ test("يرسل OpenAI Responses API مع سقف الإخراج ومن دون ت�
   try {
     const { env, calls } = makeEnv({
       ENABLE_PAID_AI_PROVIDERS: "true",
+      ENABLE_OPENAI: "true",
+      OPENAI_MODEL: "gpt-6-luna",
       OPENAI_API_KEY: "openai-test-secret"
     });
     const response = await worker.fetch(makeRequest("/api/chat", {
@@ -336,7 +390,7 @@ test("يرسل OpenAI Responses API مع سقف الإخراج ومن دون ت�
     assert.equal(captured.url, "https://api.openai.com/v1/responses");
     assert.equal(captured.options.headers.Authorization, "Bearer openai-test-secret");
     const body = JSON.parse(captured.options.body);
-    assert.equal(body.model, "gpt-6.1-terra");
+    assert.equal(body.model, "gpt-6-luna");
     assert.equal(body.max_output_tokens, 900);
     assert.equal(body.store, false);
     assert.equal(body.reasoning.effort, "low");
@@ -358,6 +412,8 @@ test("يرسل DeepSeek إلى واجهة متوافقة ويعطل التفكي
   try {
     const { env, calls } = makeEnv({
       ENABLE_PAID_AI_PROVIDERS: "true",
+      ENABLE_DEEPSEEK: "true",
+      DEEPSEEK_MODEL: "deepseek-v4-pro",
       DEEPSEEK_API_KEY: "deepseek-test-secret"
     });
     const response = await worker.fetch(makeRequest("/api/chat", {
@@ -370,7 +426,7 @@ test("يرسل DeepSeek إلى واجهة متوافقة ويعطل التفكي
     assert.equal(captured.url, "https://api.deepseek.com/chat/completions");
     assert.equal(captured.options.headers.Authorization, "Bearer deepseek-test-secret");
     const body = JSON.parse(captured.options.body);
-    assert.equal(body.model, "deepseek-flash");
+    assert.equal(body.model, "deepseek-v4-pro");
     assert.equal(body.max_tokens, 900);
     assert.deepEqual(body.thinking, { type: "disabled" });
     assert.equal(body.stream, false);
@@ -383,6 +439,7 @@ test("يرسل DeepSeek إلى واجهة متوافقة ويعطل التفكي
 test("يرفض الطلب المدفوع عند بلوغ محدد الاستخدام قبل استدعاء المزود", async () => {
   const { env, calls } = makeEnv({
     ENABLE_PAID_AI_PROVIDERS: "true",
+    ENABLE_DEEPSEEK: "true",
     DEEPSEEK_API_KEY: "deepseek-test-secret",
     PAID_AI_RATE_LIMITER: {
       async limit(parameters) {
