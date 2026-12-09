@@ -25,10 +25,66 @@ let extractedPageNumber = null;
 let pdfDocument = null;
 let docxText = "";
 let selectionVersion = 0;
+let excerptBlocks = [];
+let excerptSearchTimer = 0;
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "../vendor/pdfjs/build/pdf.worker.mjs";
 
 function say(message) { status.textContent = message; }
+
+function renderSearchableExcerpts() {
+  const query = $("excerpt-search").value.trim();
+  const normalizedQuery = query.toLocaleLowerCase("ar");
+  const fragment = document.createDocumentFragment();
+  let resultCount = 0;
+  let matchingBlockCount = 0;
+
+  excerptBlocks.forEach((text) => {
+    const block = document.createElement("div");
+    block.className = "page-excerpt";
+    if (!normalizedQuery) {
+      block.textContent = text;
+      fragment.append(block);
+      return;
+    }
+
+    const normalizedText = text.toLocaleLowerCase("ar");
+    let cursor = 0;
+    let matchIndex = normalizedText.indexOf(normalizedQuery, cursor);
+    let blockMatches = 0;
+    while (matchIndex !== -1) {
+      block.append(document.createTextNode(text.slice(cursor, matchIndex)));
+      const highlight = document.createElement("mark");
+      highlight.textContent = text.slice(matchIndex, matchIndex + query.length);
+      block.append(highlight);
+      cursor = matchIndex + query.length;
+      blockMatches += 1;
+      matchIndex = normalizedText.indexOf(normalizedQuery, cursor);
+    }
+    if (blockMatches) {
+      block.append(document.createTextNode(text.slice(cursor)));
+      resultCount += blockMatches;
+      matchingBlockCount += 1;
+      fragment.append(block);
+    }
+  });
+
+  $("excerpts").replaceChildren(fragment);
+  if (!query) {
+    $("excerpt-search-status").textContent = excerptBlocks.length
+      ? "اكتب كلمة أو عبارة للبحث محليًا في النص المستخرج."
+      : "";
+  } else if (resultCount) {
+    $("excerpt-search-status").textContent = `عُثر على ${resultCount} نتيجة في ${matchingBlockCount} مقطع.`;
+  } else {
+    $("excerpt-search-status").textContent = "لا توجد نتائج مطابقة في النص المستخرج.";
+  }
+}
+
+$("excerpt-search").addEventListener("input", () => {
+  window.clearTimeout(excerptSearchTimer);
+  excerptSearchTimer = window.setTimeout(renderSearchableExcerpts, 120);
+});
 
 function getFileType(book) {
   return String(book?.fileType || "").toLowerCase();
@@ -36,8 +92,12 @@ function getFileType(book) {
 
 function resetExtractedContent() {
   extractedText = "";
+  excerptBlocks = [];
+  window.clearTimeout(excerptSearchTimer);
   extractedScopeLabel = "لم يُحدد";
   extractedPageNumber = null;
+  $("excerpt-search").value = "";
+  $("excerpt-search-status").textContent = "";
   $("excerpts").replaceChildren();
   $("book-outline-list").replaceChildren();
   $("book-outline").hidden = true;
@@ -46,12 +106,9 @@ function resetExtractedContent() {
 }
 
 function showLesson(sourceNote, blocks, completionMessage) {
-  $("excerpts").replaceChildren(...blocks.map((text) => {
-    const block = document.createElement("div");
-    block.className = "page-excerpt";
-    block.textContent = text;
-    return block;
-  }));
+  excerptBlocks = [...blocks];
+  $("excerpt-search").value = "";
+  renderSearchableExcerpts();
   $("source").textContent = sourceNote;
   $("notebook").href = `study-notebook.html?bookId=${encodeURIComponent(selectedBook.id)}`;
   document.querySelectorAll(".answer").forEach((field) => { field.value = ""; });

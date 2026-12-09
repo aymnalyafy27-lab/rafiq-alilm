@@ -28,6 +28,9 @@
     .btn:disabled { opacity: .55; cursor: wait; }
     .status { margin-top: 12px; color: #586c65; min-height: 24px; }
     .page-excerpt { border-right: 4px solid #86a992; padding: 14px 16px; margin: 12px 0; background: #f7f9f6; border-radius: 8px; white-space: pre-wrap; line-height: 1.9; max-height: min(70vh, 620px); overflow: auto; }
+    .excerpt-search { margin: 14px 0; }
+    .excerpt-search .status { font-size: 13px; }
+    .page-excerpt mark { background: #fff0a6; color: #173548; border-radius: 3px; padding: 0 2px; }
     .book-outline { margin: 12px 0; padding: 13px 16px; border: 1px solid #dce5df; border-radius: 10px; background: #fbfcfa; }
     .book-outline summary { cursor: pointer; font-weight: 700; color: #173548; }
     .book-outline-list { margin: 10px 0 0; padding-inline-start: 24px; line-height: 1.8; }
@@ -92,7 +95,12 @@
   <section id="lesson" class="lesson-output" hidden>
     <div class="room-panel">
       <h2>٢. اقرأ النص وحدد فكرته</h2>
-      <p>النص أدناه مستخرج من الكتاب نفسه. اقرأه، ثم اكتب الفكرة الأساسية بكلماتك.</p>
+      <p>النص أدناه مستخرج من الكتاب نفسه. اقرأه، ثم اكتب الفكرة الأساسية بكلماتك. ابحث عن كلمة أو عبارة حرفيًا داخل النص المعروض؛ لا يُرسل البحث إلى الإنترنت ولا يوسّع الكلمات إلى مشتقاتها.</p>
+      <div class="field excerpt-search">
+        <label for="excerpt-search">ابحث في النص المستخرج</label>
+        <input id="excerpt-search" type="search" maxlength="100" autocomplete="off" placeholder="اكتب كلمة أو عبارة…">
+        <div id="excerpt-search-status" class="status" role="status" aria-live="polite"></div>
+      </div>
       <details id="book-outline" class="book-outline" hidden>
         <summary id="book-outline-summary">بنية الكتاب</summary>
         <ol id="book-outline-list" class="book-outline-list"></ol>
