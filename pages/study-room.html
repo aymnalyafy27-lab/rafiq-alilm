@@ -150,6 +150,7 @@
         <input id="ai-cost-consent" type="checkbox">
         <span>أفهم أن Claude وOpenAI API وDeepSeek API مدفوعة بحسب الاستخدام، وأن Gemini قد يترتب عليه رسم إذا لم تتوفر الحصة المجانية أو كان الحساب على خطة مدفوعة. تُحاسب الطلبات على حساب صاحب مفتاح المزود. فوترة OpenAI API منفصلة عن اشتراك ChatGPT. أوافق على استخدام المزود ذي التكلفة المحتملة في هذا الطلب فقط.</span>
       </label>
+      <p id="ai-limits" class="source-note" role="status" aria-live="polite" hidden></p>
       <button id="ai-ask" class="btn" disabled>اطلب الشرح</button>
       <div id="ai-status" class="status" role="status" aria-live="polite"></div>
       <div id="ai-results" class="ai-results" aria-live="polite"></div>
@@ -172,6 +173,6 @@
 <script src="../js/ai-config.js"></script>
 <script src="../vendor/mammoth/mammoth.browser.min.js"></script>
 <script src="../vendor/zip-js/zip.min.js"></script>
-<script type="module" src="../js/study-room.js?v=epub-chapter-word-count-20261209"></script>
+<script type="module" src="../js/study-room.js?v=worker-token-limits-20261210"></script>
 </body>
 </html>

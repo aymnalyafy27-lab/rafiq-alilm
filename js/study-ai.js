@@ -33,6 +33,7 @@ export function initializeStudyAI(getStudyContext) {
   const costConsentWrap = byId("ai-cost-consent-wrap");
   const askButton = byId("ai-ask");
   const status = byId("ai-status");
+  const limitsNote = byId("ai-limits");
   const results = byId("ai-results");
 
   if (!providerSelect || !questionInput || !consentInput || !costConsentInput || !costConsentWrap || !askButton || !status || !results) return;
@@ -77,6 +78,17 @@ export function initializeStudyAI(getStudyContext) {
       const response = await fetch(`${baseUrl}/api/models`, { method: "GET", credentials: "omit" });
       const data = await response.json();
       if (!response.ok || !Array.isArray(data.providers)) throw new Error(data.error || "تعذر تحميل قائمة المزودين.");
+
+      const answerTokens = data.limits?.answerTokens;
+      const synthesisTokens = data.limits?.synthesisTokens;
+      const hasValidLimits = Number.isSafeInteger(answerTokens) && answerTokens > 0
+        && Number.isSafeInteger(synthesisTokens) && synthesisTokens > 0;
+      if (limitsNote) {
+        limitsNote.hidden = !hasValidLimits;
+        if (hasValidLimits) {
+          limitsNote.textContent = `حدود Worker الحالية: حتى ${answerTokens} token للإجابة، وحتى ${synthesisTokens} token للتجميع في وضع المقارنة. قد تكون الإجابة أقصر بحسب السؤال والمزود.`;
+        }
+      }
 
       providerSelect.replaceChildren();
       providersRequiringCostConsent.clear();

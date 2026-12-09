@@ -1,5 +1,5 @@
 import * as pdfjsLib from "../vendor/pdfjs/build/pdf.mjs";
-import { initializeStudyAI } from "./study-ai.js";
+import { initializeStudyAI } from "./study-ai.js?v=worker-token-limits-20261210";
 
 const $ = (id) => document.getElementById(id);
 const select = $("book");
