@@ -32,6 +32,12 @@ function makeEnv(overrides = {}) {
         return { success: true };
       }
     },
+    PAID_AI_RATE_LIMITER: {
+      async limit(parameters) {
+        calls.push({ paidRateLimit: parameters });
+        return { success: true };
+      }
+    },
     ...overrides
   };
   return { env, calls };
@@ -122,8 +128,11 @@ test("يرد على فحص CORS المسبق للمصدر المسموح", async
 test("يعرض Gemini وClaude عند وجود الأسرار من دون كشف قيمها", async () => {
   const { env } = makeEnv({
     DEFAULT_AI_PROVIDER: "anthropic",
+    ENABLE_PAID_AI_PROVIDERS: "true",
     GEMINI_API_KEY: "gemini-test-secret",
-    ANTHROPIC_API_KEY: "anthropic-test-secret"
+    ANTHROPIC_API_KEY: "anthropic-test-secret",
+    OPENAI_API_KEY: "openai-test-secret",
+    DEEPSEEK_API_KEY: "deepseek-test-secret"
   });
   const response = await worker.fetch(makeRequest("/api/models"), env);
   const data = await response.json();
@@ -132,11 +141,18 @@ test("يعرض Gemini وClaude عند وجود الأسرار من دون كشف
   assert.equal(data.providers.find((provider) => provider.id === "gemini").billing, "conditional");
   assert.equal(data.providers.find((provider) => provider.id === "anthropic").available, true);
   assert.equal(data.providers.find((provider) => provider.id === "anthropic").billing, "usage");
+  assert.equal(data.providers.find((provider) => provider.id === "openai").available, true);
+  assert.equal(data.providers.find((provider) => provider.id === "openai").model, "gpt-6.1-terra");
+  assert.equal(data.providers.find((provider) => provider.id === "openai").billing, "usage");
+  assert.equal(data.providers.find((provider) => provider.id === "deepseek").available, true);
+  assert.equal(data.providers.find((provider) => provider.id === "deepseek").model, "deepseek-flash");
+  assert.equal(data.providers.find((provider) => provider.id === "deepseek").billing, "usage");
+  assert.equal(data.paidProvidersEnabled, true);
   assert.ok(data.providers.every((provider) => !JSON.stringify(provider).includes("test-secret")));
 });
 
 test("يرفض Worker طلب Gemini إذا غابت موافقة التكلفة قبل استهلاك الحصة", async () => {
-  const { env, calls } = makeEnv({ GEMINI_API_KEY: "gemini-test-secret" });
+  const { env, calls } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", GEMINI_API_KEY: "gemini-test-secret" });
   const response = await worker.fetch(makeRequest("/api/chat", {
     method: "POST",
     body: { ...validPayload, provider: "gemini" }
@@ -154,7 +170,7 @@ test("يرسل Gemini عقد generateContent ومفتاحه في الترويس�
     return Response.json({ candidates: [{ content: { parts: [{ text: "إجابة Gemini تجريبية." }] } }] });
   };
   try {
-    const { env, calls } = makeEnv({ GEMINI_API_KEY: "gemini-test-secret" });
+    const { env, calls } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", GEMINI_API_KEY: "gemini-test-secret" });
     const response = await worker.fetch(makeRequest("/api/chat", {
       method: "POST",
       body: { ...validPayload, provider: "gemini", costConsent: true }
@@ -182,7 +198,7 @@ test("يرسل Anthropic Messages مع الترويسات وmax_tokens المط�
     return Response.json({ content: [{ type: "text", text: "إجابة Claude تجريبية." }] });
   };
   try {
-    const { env } = makeEnv({ ANTHROPIC_API_KEY: "anthropic-test-secret" });
+    const { env } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", ANTHROPIC_API_KEY: "anthropic-test-secret" });
     const response = await worker.fetch(makeRequest("/api/chat", {
       method: "POST",
       body: { ...validPayload, provider: "anthropic", costConsent: true }
@@ -209,7 +225,7 @@ test("يجمع ردود مزودين ويحسب الوزن على جميع ال�
     candidates: [{ content: { parts: [{ text: "شرح Gemini يتضمن مثالًا." }] } }]
   });
   try {
-    const { env, calls } = makeEnv({ GEMINI_API_KEY: "gemini-test-secret" });
+    const { env, calls } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", GEMINI_API_KEY: "gemini-test-secret" });
     const response = await worker.fetch(makeRequest("/api/chat", {
       method: "POST",
       body: { ...validPayload, provider: "all", costConsent: true }
@@ -234,7 +250,7 @@ test("يحتفظ برد المزود الناجح ويجمعه عند فشل م�
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response("provider unavailable", { status: 503 });
   try {
-    const { env, calls } = makeEnv({ GEMINI_API_KEY: "gemini-test-secret" });
+    const { env, calls } = makeEnv({ ENABLE_PAID_AI_PROVIDERS: "true", GEMINI_API_KEY: "gemini-test-secret" });
     const response = await worker.fetch(makeRequest("/api/chat", {
       method: "POST",
       body: { ...validPayload, provider: "all", costConsent: true }
@@ -248,4 +264,140 @@ test("يحتفظ برد المزود الناجح ويجمعه عند فشل م�
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("يبقي المزودات المدفوعة معطلة افتراضيًا حتى لو أضيفت مفاتيحها", async () => {
+  const { env, calls } = makeEnv({ OPENAI_API_KEY: "openai-test-secret" });
+  const modelsResponse = await worker.fetch(makeRequest("/api/models"), env);
+  const models = await modelsResponse.json();
+  assert.equal(models.paidProvidersEnabled, false);
+  assert.equal(models.providers.find((provider) => provider.id === "openai").available, false);
+  const response = await worker.fetch(makeRequest("/api/chat", {
+    method: "POST",
+    body: { ...validPayload, provider: "openai", costConsent: true }
+  }), env);
+  assert.equal(response.status, 503);
+  assert.equal(calls.length, 0);
+});
+
+test("يرفض OpenAI وDeepSeek بلا موافقة تكلفة قبل استهلاك محدد المعدل", async () => {
+  for (const [provider, keyName] of [["openai", "OPENAI_API_KEY"], ["deepseek", "DEEPSEEK_API_KEY"]]) {
+    const { env, calls } = makeEnv({
+      ENABLE_PAID_AI_PROVIDERS: "true",
+      [keyName]: `${provider}-test-secret`
+    });
+    const response = await worker.fetch(makeRequest("/api/chat", {
+      method: "POST",
+      body: { ...validPayload, provider }
+    }), env);
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /موافقة صريحة على احتمال رسوم/);
+    assert.equal(calls.length, 0);
+  }
+});
+
+test("يوقف المزود المدفوع إذا كان محدد الاستخدام المخصص غير مهيأ", async () => {
+  const { env, calls } = makeEnv({
+    ENABLE_PAID_AI_PROVIDERS: "true",
+    OPENAI_API_KEY: "openai-test-secret",
+    PAID_AI_RATE_LIMITER: undefined
+  });
+  const response = await worker.fetch(makeRequest("/api/chat", {
+    method: "POST",
+    body: { ...validPayload, provider: "openai", costConsent: true }
+  }), env);
+  assert.equal(response.status, 429);
+  assert.match((await response.json()).error, /محدد معدل المزودات/);
+  assert.equal(calls.some((call) => call.model), false);
+  assert.equal(calls.some((call) => call.paidRateLimit), false);
+});
+
+test("يرسل OpenAI Responses API مع سقف الإخراج ومن دون تخزين الاستجابة", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), options };
+    return Response.json({
+      output: [{ type: "message", content: [{ type: "output_text", text: "شرح OpenAI تجريبي." }] }]
+    });
+  };
+  try {
+    const { env, calls } = makeEnv({
+      ENABLE_PAID_AI_PROVIDERS: "true",
+      OPENAI_API_KEY: "openai-test-secret"
+    });
+    const response = await worker.fetch(makeRequest("/api/chat", {
+      method: "POST",
+      body: { ...validPayload, provider: "openai", costConsent: true }
+    }), env);
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.answer, "شرح OpenAI تجريبي.");
+    assert.equal(captured.url, "https://api.openai.com/v1/responses");
+    assert.equal(captured.options.headers.Authorization, "Bearer openai-test-secret");
+    const body = JSON.parse(captured.options.body);
+    assert.equal(body.model, "gpt-6.1-terra");
+    assert.equal(body.max_output_tokens, 900);
+    assert.equal(body.store, false);
+    assert.equal(body.reasoning.effort, "low");
+    assert.match(body.input, /<study_excerpt>/);
+    assert.equal(captured.options.body.includes("test-secret"), false);
+    assert.deepEqual(calls.find((call) => call.paidRateLimit).paidRateLimit, { key: "unknown", delta: 1 });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("يرسل DeepSeek إلى واجهة متوافقة ويعطل التفكير غير المرئي لضبط التكلفة", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), options };
+    return Response.json({ choices: [{ message: { content: "شرح DeepSeek تجريبي." } }] });
+  };
+  try {
+    const { env, calls } = makeEnv({
+      ENABLE_PAID_AI_PROVIDERS: "true",
+      DEEPSEEK_API_KEY: "deepseek-test-secret"
+    });
+    const response = await worker.fetch(makeRequest("/api/chat", {
+      method: "POST",
+      body: { ...validPayload, provider: "deepseek", costConsent: true }
+    }), env);
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.answer, "شرح DeepSeek تجريبي.");
+    assert.equal(captured.url, "https://api.deepseek.com/chat/completions");
+    assert.equal(captured.options.headers.Authorization, "Bearer deepseek-test-secret");
+    const body = JSON.parse(captured.options.body);
+    assert.equal(body.model, "deepseek-flash");
+    assert.equal(body.max_tokens, 900);
+    assert.deepEqual(body.thinking, { type: "disabled" });
+    assert.equal(body.stream, false);
+    assert.deepEqual(calls.find((call) => call.paidRateLimit).paidRateLimit, { key: "unknown", delta: 1 });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("يرفض الطلب المدفوع عند بلوغ محدد الاستخدام قبل استدعاء المزود", async () => {
+  const { env, calls } = makeEnv({
+    ENABLE_PAID_AI_PROVIDERS: "true",
+    DEEPSEEK_API_KEY: "deepseek-test-secret",
+    PAID_AI_RATE_LIMITER: {
+      async limit(parameters) {
+        calls.push({ paidRateLimit: parameters });
+        return { success: false };
+      }
+    }
+  });
+  const response = await worker.fetch(makeRequest("/api/chat", {
+    method: "POST",
+    body: { ...validPayload, provider: "deepseek", costConsent: true }
+  }), env);
+  assert.equal(response.status, 429);
+  assert.match((await response.json()).error, /حد الاستخدام المؤقت/);
+  assert.ok(calls.some((call) => call.rateLimit));
+  assert.ok(calls.some((call) => call.paidRateLimit));
+  assert.equal(calls.some((call) => call.model), false);
 });

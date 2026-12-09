@@ -14,6 +14,8 @@ const DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b";
 const DEFAULT_CLOUDFLARE_MODEL = "@cf/meta/llama-3.2-3b-instruct";
 const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5";
+const DEFAULT_OPENAI_MODEL = "gpt-6.1-terra";
+const DEFAULT_DEEPSEEK_MODEL = "deepseek-flash";
 
 const CLOUDFLARE_MODELS = new Set([
   "@cf/meta/llama-3.2-1b-instruct",
@@ -25,14 +27,22 @@ const GROQ_MODELS = new Set([
 ]);
 const GEMINI_MODELS = new Set(["gemini-3.8-flash"]);
 const ANTHROPIC_MODELS = new Set(["claude-sonnet-5-5"]);
+const OPENAI_MODELS = new Set(["gpt-6.1-terra"]);
+const DEEPSEEK_MODELS = new Set(["deepseek-flash"]);
 
 const PROVIDER_LABELS = {
   cloudflare: "Cloudflare Workers AI",
   groq: "Groq",
   openrouter: "OpenRouter",
   gemini: "Google Gemini",
-  anthropic: "Anthropic Claude"
+  anthropic: "Anthropic Claude",
+  openai: "OpenAI (ChatGPT API)",
+  deepseek: "DeepSeek"
 };
+
+function paidProvidersEnabled(env) {
+  return env.ENABLE_PAID_AI_PROVIDERS === "true";
+}
 
 function json(request, data, status = 200, extraHeaders = {}) {
   const origin = request.headers.get("Origin");
@@ -79,6 +89,16 @@ function getModel(id, env) {
     if (!ANTHROPIC_MODELS.has(model)) throw new Error("نموذج Claude غير موجود في قائمة النماذج المسموحة.");
     return model;
   }
+  if (id === "openai") {
+    const model = env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL;
+    if (!OPENAI_MODELS.has(model)) throw new Error("نموذج OpenAI غير موجود في قائمة النماذج المسموحة.");
+    return model;
+  }
+  if (id === "deepseek") {
+    const model = env.DEEPSEEK_MODEL || DEFAULT_DEEPSEEK_MODEL;
+    if (!DEEPSEEK_MODELS.has(model)) throw new Error("نموذج DeepSeek غير موجود في قائمة النماذج المسموحة.");
+    return model;
+  }
   throw new Error("المزود المطلوب غير مسموح.");
 }
 
@@ -106,14 +126,28 @@ function listProviders(env) {
       id: "gemini",
       label: PROVIDER_LABELS.gemini,
       model: env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
-      available: Boolean(env.GEMINI_API_KEY),
+      available: Boolean(env.GEMINI_API_KEY) && paidProvidersEnabled(env),
       billing: "conditional"
     },
     {
       id: "anthropic",
       label: PROVIDER_LABELS.anthropic,
       model: env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL,
-      available: Boolean(env.ANTHROPIC_API_KEY),
+      available: Boolean(env.ANTHROPIC_API_KEY) && paidProvidersEnabled(env),
+      billing: "usage"
+    },
+    {
+      id: "openai",
+      label: PROVIDER_LABELS.openai,
+      model: env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL,
+      available: Boolean(env.OPENAI_API_KEY) && paidProvidersEnabled(env),
+      billing: "usage"
+    },
+    {
+      id: "deepseek",
+      label: PROVIDER_LABELS.deepseek,
+      model: env.DEEPSEEK_MODEL || DEFAULT_DEEPSEEK_MODEL,
+      available: Boolean(env.DEEPSEEK_API_KEY) && paidProvidersEnabled(env),
       billing: "usage"
     }
   ].map((provider) => {
@@ -176,6 +210,18 @@ function extractAnthropicText(data) {
   return Array.isArray(blocks)
     ? blocks.filter((block) => block?.type === "text").map((block) => block.text || "").join("\n").trim()
     : "";
+}
+
+function extractOpenAIResponseText(data) {
+  if (typeof data?.output_text === "string") return data.output_text.trim();
+  const messages = Array.isArray(data?.output) ? data.output : [];
+  return messages
+    .filter((item) => item?.type === "message")
+    .flatMap((item) => Array.isArray(item.content) ? item.content : [])
+    .filter((part) => part?.type === "output_text")
+    .map((part) => part.text || "")
+    .join("\n")
+    .trim();
 }
 
 async function callProvider(id, payload, env, outputTokens = MAX_OUTPUT_TOKENS) {
@@ -244,11 +290,42 @@ async function callProvider(id, payload, env, outputTokens = MAX_OUTPUT_TOKENS) 
     return { provider: id, label: PROVIDER_LABELS[id], model, answer };
   }
 
-  const apiKey = id === "groq" ? env.GROQ_API_KEY : env.OPENROUTER_API_KEY;
+  if (id === "openai") {
+    if (!env.OPENAI_API_KEY) throw new Error("لم يُضف مفتاح OpenAI كسرّ في Worker.");
+    const response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.OPENAI_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model,
+        instructions: messages[0].content,
+        input: messages[1].content,
+        max_output_tokens: outputTokens,
+        reasoning: { effort: "low" },
+        store: false
+      }),
+      signal: AbortSignal.timeout(30_000)
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      if (response.status === 429) throw new Error("بلغ OpenAI حد الطلبات أو الرصيد أو سقف الإنفاق. تحقق من إعدادات API Billing.");
+      throw new Error(`رفض OpenAI الطلب (HTTP ${response.status}).`);
+    }
+    const answer = extractOpenAIResponseText(data);
+    if (!answer) throw new Error("لم يرجع OpenAI نص إجابة.");
+    return { provider: id, label: PROVIDER_LABELS[id], model, answer };
+  }
+
+  const apiKey = id === "groq" ? env.GROQ_API_KEY
+    : id === "openrouter" ? env.OPENROUTER_API_KEY
+      : id === "deepseek" ? env.DEEPSEEK_API_KEY : undefined;
   if (!apiKey) throw new Error(`لم يُضف مفتاح ${PROVIDER_LABELS[id]} كسرّ في Worker.`);
   const endpoint = id === "groq"
     ? "https://api.groq.com/openai/v1/chat/completions"
-    : "https://openrouter.ai/api/v1/chat/completions";
+    : id === "deepseek" ? "https://api.deepseek.com/chat/completions"
+      : "https://openrouter.ai/api/v1/chat/completions";
   const headers = {
     Authorization: `Bearer ${apiKey}`,
     "Content-Type": "application/json"
@@ -268,6 +345,10 @@ async function callProvider(id, payload, env, outputTokens = MAX_OUTPUT_TOKENS) 
     // Keep all routing within the selected free model. Do not request a paid fallback.
     body.provider = { allow_fallbacks: false };
   }
+  if (id === "deepseek") {
+    // Disable paid reasoning tokens; the response remains bounded by max_tokens.
+    body.thinking = { type: "disabled" };
+  }
 
   const response = await fetch(endpoint, {
     method: "POST",
@@ -277,7 +358,12 @@ async function callProvider(id, payload, env, outputTokens = MAX_OUTPUT_TOKENS) 
   });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 429) throw new Error(`بلغ مزود ${PROVIDER_LABELS[id]} حد الطلبات المجاني أو أصبح مزدحمًا. جرّب لاحقًا أو اختر مزودًا آخر.`);
+    if (response.status === 429) {
+      const message = id === "deepseek"
+        ? "بلغ DeepSeek حد الطلبات أو الرصيد أو أصبح مزدحمًا. جرّب لاحقًا أو تحقق من الرصيد."
+        : `بلغ مزود ${PROVIDER_LABELS[id]} حد الطلبات المجاني أو أصبح مزدحمًا. جرّب لاحقًا أو اختر مزودًا آخر.`;
+      throw new Error(message);
+    }
     throw new Error(`رفض مزود ${PROVIDER_LABELS[id]} الطلب (HTTP ${response.status}).`);
   }
   const answer = extractChatText(data);
@@ -295,17 +381,24 @@ function validatePayload(value) {
   }
   if (value.bookName !== undefined && (typeof value.bookName !== "string" || value.bookName.length > 200)) return "اسم الكتاب غير صالح.";
   if (value.pages !== undefined && (typeof value.pages !== "string" || value.pages.length > 80)) return "نطاق الصفحات غير صالح.";
-  if (!["cloudflare", "groq", "openrouter", "gemini", "anthropic", "all"].includes(value.provider)) return "اختر مزودًا مسموحًا.";
+  if (!["cloudflare", "groq", "openrouter", "gemini", "anthropic", "openai", "deepseek", "all"].includes(value.provider)) return "اختر مزودًا مسموحًا.";
   return null;
 }
 
-async function applyRateLimit(request, env, weight = 1) {
+async function applyRateLimit(request, env, weight = 1, requiresPaidLimit = false) {
   if (!env.AI_RATE_LIMITER || typeof env.AI_RATE_LIMITER.limit !== "function") {
     throw new Error("محدد معدل الاستخدام غير مهيأ؛ أوقف الخادم الطلب لحماية الحصة.");
   }
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const result = await env.AI_RATE_LIMITER.limit({ key: ip, delta: weight });
   if (!result?.success) throw new Error("وصلت إلى حد الطلبات المؤقت. انتظر دقيقة ثم حاول مجددًا.");
+  if (requiresPaidLimit) {
+    if (!env.PAID_AI_RATE_LIMITER || typeof env.PAID_AI_RATE_LIMITER.limit !== "function") {
+      throw new Error("محدد معدل المزودات ذات التكلفة المحتملة غير مهيأ؛ أوقف الخادم الطلب لحماية الحصة.");
+    }
+    const paidResult = await env.PAID_AI_RATE_LIMITER.limit({ key: ip, delta: 1 });
+    if (!paidResult?.success) throw new Error("وصلت إلى حد الاستخدام المؤقت للمزودات ذات التكلفة المحتملة. انتظر دقيقة ثم حاول مجددًا.");
+  }
 }
 
 export default {
@@ -336,7 +429,8 @@ export default {
       return json(request, {
         providers,
         defaultProvider: configuredDefault,
-        compareAvailable: availableProviders.length >= 2
+        compareAvailable: availableProviders.length >= 2,
+        paidProvidersEnabled: paidProvidersEnabled(env)
       });
     }
     if (url.pathname !== "/api/chat" || request.method !== "POST") return json(request, { error: "المسار غير موجود." }, 404);
@@ -369,7 +463,7 @@ export default {
       if (requiresCostConsent && payload.costConsent !== true) {
         return json(request, { error: "يتطلب هذا الطلب موافقة صريحة على احتمال رسوم المزود." }, 400);
       }
-      await applyRateLimit(request, env, payload.provider === "all" ? available.length + 1 : 1);
+      await applyRateLimit(request, env, payload.provider === "all" ? available.length + 1 : 1, requiresCostConsent);
       if (payload.provider === "all") {
         const responses = await Promise.all(available.map(async (provider) => {
           try {
@@ -418,7 +512,7 @@ export default {
       return json(request, { success: true, ...result });
     } catch (error) {
       const message = error.message || "تعذر تنفيذ الطلب.";
-      const status = message.includes("محدد معدل") || message.includes("حد الطلبات المؤقت") ? 429 : 503;
+      const status = message.includes("محدد معدل") || message.includes("حد الطلبات المؤقت") || message.includes("حد الاستخدام المؤقت") ? 429 : 503;
       return json(request, { error: message }, status);
     }
   }

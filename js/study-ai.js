@@ -38,7 +38,7 @@ export function initializeStudyAI(getStudyContext) {
   if (!providerSelect || !questionInput || !consentInput || !costConsentInput || !costConsentWrap || !askButton || !status || !results) return;
 
   let connected = false;
-  const providersRequiringCostConsent = new Set();
+  const providersRequiringCostConsent = new Map();
   const requiresPaidConsent = () => providerSelect.value === "all"
     ? providersRequiringCostConsent.size > 0
     : providersRequiringCostConsent.has(providerSelect.value);
@@ -81,7 +81,7 @@ export function initializeStudyAI(getStudyContext) {
       providerSelect.replaceChildren();
       providersRequiringCostConsent.clear();
       for (const provider of data.providers.filter((item) => item.available)) {
-        if (["usage", "conditional"].includes(provider.billing)) providersRequiringCostConsent.add(provider.id);
+        if (["usage", "conditional"].includes(provider.billing)) providersRequiringCostConsent.set(provider.id, provider);
         const billingNote = provider.billing === "usage"
           ? " — مدفوع بحسب الاستخدام"
           : provider.billing === "conditional" ? " — قد يخضع لرسوم حسب الحصة" : "";
@@ -98,7 +98,9 @@ export function initializeStudyAI(getStudyContext) {
       providerSelect.disabled = !connected;
       status.textContent = connected
         ? "اختر مزودًا واحدًا، أو المقارنة الاختيارية. لا ترسل شيئًا قبل الموافقة أدناه."
-        : "لم تُفعّل أي مزود في Worker بعد. أضف إعدادات المزود ثم أعد تحميل الصفحة.";
+        : data.paidProvidersEnabled === false
+          ? "لا يوجد مزود نشط. تبقى المزودات ذات التكلفة المحتملة معطلة افتراضيًا في Worker حمايةً من الاستخدام غير المقصود."
+          : "لم تُفعّل أي مزود في Worker بعد. أضف إعدادات المزود ثم أعد تحميل الصفحة.";
       updateCostConsent();
     } catch (error) {
       connected = false;
@@ -119,9 +121,16 @@ export function initializeStudyAI(getStudyContext) {
         ? "ستُرسل المادة إلى جميع المزودين النشطين، وقد تُحسب رسوم على حساب صاحب مفتاح أحدهم. يلزم تأكيد مربع التكلفة قبل الإرسال."
         : "سيُرسل المقتطف والسؤال لكل المزودين المفعّلين، ثم تُرسل الردود إلى مزود واحد لمحاولة تجميعها. سيُستهلك جزء من حصة كل مزود.";
     } else if (requiresPaidConsent()) {
-      status.textContent = providerSelect.value === "anthropic"
-        ? "Claude مدفوع بحسب الاستخدام. أكّد مربع التكلفة إذا أردت إرسال هذا الطلب إلى حساب صاحب مفتاح Anthropic."
-        : "قد تكون حصة Gemini المجانية غير متاحة أو قد يكون الحساب على خطة مدفوعة. أكّد مربع التكلفة قبل الإرسال.";
+      const selectedProvider = providersRequiringCostConsent.get(providerSelect.value);
+      if (selectedProvider?.billing === "conditional") {
+        status.textContent = "قد تكون حصة Gemini المجانية غير متاحة أو قد يكون الحساب على خطة مدفوعة. أكّد مربع التكلفة قبل الإرسال.";
+      } else {
+        const providerLabel = selectedProvider?.label || "هذا المزود";
+        const separateBilling = providerSelect.value === "openai"
+          ? " OpenAI API له فوترة منفصلة عن اشتراك ChatGPT."
+          : "";
+        status.textContent = `${providerLabel} مدفوع بحسب الاستخدام.${separateBilling} أكّد مربع التكلفة قبل إرسال الطلب إلى حساب صاحب المفتاح.`;
+      }
     }
   });
 
