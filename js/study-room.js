@@ -550,13 +550,18 @@ extractButton.addEventListener("click", async () => {
       fragments.push({ pageNo, text });
     }
     if (version !== selectionVersion) return;
-    extractedText = fragments.map((part) => `صفحة ${part.pageNo}\n${part.text || "لم يُستخرج نص من هذه الصفحة؛ قد تكون الصفحة صورة ممسوحة."}`).join("\n\n");
+    const pagesWithoutText = fragments.filter((part) => !part.text).map((part) => part.pageNo);
+    const noTextNotice = pagesWithoutText.length
+      ? ` لم يظهر نص قابل للاستخراج في ${pagesWithoutText.length} صفحة (${pagesWithoutText.join("، ")})؛ قد تكون ممسوحة ضوئيًا أو فارغة. لا يتوفر OCR في هذه المرحلة.`
+      : "";
+    const pageText = (part) => `صفحة ${part.pageNo}\n${part.text || "لم يُستخرج نص من هذه الصفحة؛ قد تكون صورة ممسوحة أو صفحة فارغة."}`;
+    extractedText = fragments.map(pageText).join("\n\n");
     extractedScopeLabel = `الصفحات ${from} إلى ${to}`;
     extractedPageNumber = from;
     showLesson(
       `المصدر: ${selectedBook.name} — الصفحات ${from} إلى ${to}. النص مستخرج من الملف المحلي.`,
-      fragments.map((part) => `صفحة ${part.pageNo}\n${part.text || "لم يُستخرج نص من هذه الصفحة؛ قد تكون الصفحة صورة ممسوحة."}`),
-      "اكتمل استخراج النص. إذا كانت صفحات الكتاب صورًا، قد لا يظهر نص."
+      fragments.map(pageText),
+      `اكتمل استخراج النص.${noTextNotice}`
     );
   } catch (error) {
     if (version === selectionVersion) say(`تعذر استخراج النص: ${error.message || "خطأ غير معروف"}`);

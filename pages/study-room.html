@@ -85,7 +85,7 @@
 
   <section class="room-panel">
     <h2>١. اختر جزءًا من الكتاب</h2>
-    <p>للحفاظ على سرعة الهاتف، اختر حتى ٨ صفحات من PDF في كل مرة. يستخرج DOCX النص الخام كاملًا. يستخرج EPUB نص مقاطع HTML/XHTML بترتيب القراءة ويعرض فهرسًا للعناوين H1–H6 (حتى ١٠٠٠ عنوان)، مع حدود لحجم الملفات وعددها لحماية الذاكرة. لا تُستخرج الصور أو الوسائط أو المحتويات المشفرة، ولا يتوفر OCR لصفحات PDF المصورة.</p>
+    <p>للحفاظ على سرعة الهاتف، اختر حتى ٨ صفحات من PDF في كل مرة. يعدّ الصفحات التي لم يظهر فيها نص مستخرج وينبّه إلى احتمال كونها ممسوحة أو فارغة. يستخرج DOCX النص الخام كاملًا. يستخرج EPUB نص مقاطع HTML/XHTML بترتيب القراءة ويعرض فهرسًا للعناوين H1–H6 (حتى ١٠٠٠ عنوان)، مع حدود لحجم الملفات وعددها لحماية الذاكرة. لا يتوفر OCR لصفحات PDF المصورة.</p>
     <div class="controls">
       <div class="field"><label for="book">الكتاب</label><select id="book"><option value="">جارٍ تحميل الكتب…</option></select></div>
       <div class="field" hidden><label for="start">من صفحة</label><input id="start" type="number" min="1" value="1"></div>
@@ -162,6 +162,6 @@
 <script src="../js/ai-config.js"></script>
 <script src="../vendor/mammoth/mammoth.browser.min.js"></script>
 <script src="../vendor/zip-js/zip.min.js"></script>
-<script type="module" src="../js/study-room.js?v=copy-search-results-20261209"></script>
+<script type="module" src="../js/study-room.js?v=pdf-empty-page-detection-20261209"></script>
 </body>
 </html>
