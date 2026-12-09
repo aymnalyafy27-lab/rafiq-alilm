@@ -117,3 +117,135 @@ test("يرد على فحص CORS المسبق للمصدر المسموح", async
   assert.equal(response.status, 204);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), allowedOrigin);
 });
+
+
+test("يعرض Gemini وClaude عند وجود الأسرار من دون كشف قيمها", async () => {
+  const { env } = makeEnv({
+    DEFAULT_AI_PROVIDER: "anthropic",
+    GEMINI_API_KEY: "gemini-test-secret",
+    ANTHROPIC_API_KEY: "anthropic-test-secret"
+  });
+  const response = await worker.fetch(makeRequest("/api/models"), env);
+  const data = await response.json();
+  assert.equal(data.defaultProvider, "anthropic");
+  assert.equal(data.providers.find((provider) => provider.id === "gemini").available, true);
+  assert.equal(data.providers.find((provider) => provider.id === "gemini").billing, "conditional");
+  assert.equal(data.providers.find((provider) => provider.id === "anthropic").available, true);
+  assert.equal(data.providers.find((provider) => provider.id === "anthropic").billing, "usage");
+  assert.ok(data.providers.every((provider) => !JSON.stringify(provider).includes("test-secret")));
+});
+
+test("يرفض Worker طلب Gemini إذا غابت موافقة التكلفة قبل استهلاك الحصة", async () => {
+  const { env, calls } = makeEnv({ GEMINI_API_KEY: "gemini-test-secret" });
+  const response = await worker.fetch(makeRequest("/api/chat", {
+    method: "POST",
+    body: { ...validPayload, provider: "gemini" }
+  }), env);
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /موافقة صريحة على احتمال رسوم/);
+  assert.equal(calls.some((call) => call.rateLimit || call.model), false);
+});
+
+test("يرسل Gemini عقد generateContent ومفتاحه في الترويسة فقط", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), options };
+    return Response.json({ candidates: [{ content: { parts: [{ text: "إجابة Gemini تجريبية." }] } }] });
+  };
+  try {
+    const { env, calls } = makeEnv({ GEMINI_API_KEY: "gemini-test-secret" });
+    const response = await worker.fetch(makeRequest("/api/chat", {
+      method: "POST",
+      body: { ...validPayload, provider: "gemini", costConsent: true }
+    }), env);
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.answer, "إجابة Gemini تجريبية.");
+    assert.match(captured.url, /models\/gemini-3\.8-flash:generateContent$/);
+    assert.equal(captured.options.headers["x-goog-api-key"], "gemini-test-secret");
+    assert.equal(captured.url.includes("test-secret"), false);
+    const body = JSON.parse(captured.options.body);
+    assert.equal(body.generationConfig.maxOutputTokens, 900);
+    assert.equal(body.contents[0].role, "user");
+    assert.ok(calls.find((call) => call.rateLimit));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("يرسل Anthropic Messages مع الترويسات وmax_tokens المطلوب", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), options };
+    return Response.json({ content: [{ type: "text", text: "إجابة Claude تجريبية." }] });
+  };
+  try {
+    const { env } = makeEnv({ ANTHROPIC_API_KEY: "anthropic-test-secret" });
+    const response = await worker.fetch(makeRequest("/api/chat", {
+      method: "POST",
+      body: { ...validPayload, provider: "anthropic", costConsent: true }
+    }), env);
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.answer, "إجابة Claude تجريبية.");
+    assert.equal(captured.url, "https://api.anthropic.com/v1/messages");
+    assert.equal(captured.options.headers["x-api-key"], "anthropic-test-secret");
+    assert.equal(captured.options.headers["anthropic-version"], "2023-06-01");
+    const body = JSON.parse(captured.options.body);
+    assert.equal(body.model, "claude-sonnet-5-5");
+    assert.equal(body.max_tokens, 900);
+    assert.equal(body.messages[0].role, "user");
+    assert.match(body.system, /مدرس عربي/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("يجمع ردود مزودين ويحسب الوزن على جميع المزودين مع طلب التجميع", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({
+    candidates: [{ content: { parts: [{ text: "شرح Gemini يتضمن مثالًا." }] } }]
+  });
+  try {
+    const { env, calls } = makeEnv({ GEMINI_API_KEY: "gemini-test-secret" });
+    const response = await worker.fetch(makeRequest("/api/chat", {
+      method: "POST",
+      body: { ...validPayload, provider: "all", costConsent: true }
+    }), env);
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.success, true);
+    assert.ok(data.synthesis);
+    assert.equal(data.responses.length, 2);
+    assert.ok(data.responses.every((item) => item.ok));
+    assert.deepEqual(calls.find((call) => call.rateLimit).rateLimit, { key: "unknown", delta: 3 });
+    const synthesisCall = calls.filter((call) => call.model).at(-1);
+    assert.match(synthesisCall.input.messages[1].content, /نص الكتاب/);
+    assert.match(synthesisCall.input.messages[1].content, /Gemini/);
+    assert.match(synthesisCall.input.messages[1].content, /فوائدها وحدودها/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("يحتفظ برد المزود الناجح ويجمعه عند فشل مزود آخر", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("provider unavailable", { status: 503 });
+  try {
+    const { env, calls } = makeEnv({ GEMINI_API_KEY: "gemini-test-secret" });
+    const response = await worker.fetch(makeRequest("/api/chat", {
+      method: "POST",
+      body: { ...validPayload, provider: "all", costConsent: true }
+    }), env);
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.responses.find((item) => item.provider === "gemini").ok, false);
+    assert.equal(data.responses.find((item) => item.provider === "cloudflare").ok, true);
+    assert.ok(data.synthesis);
+    assert.deepEqual(calls.find((call) => call.rateLimit).rateLimit, { key: "unknown", delta: 3 });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

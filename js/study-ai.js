@@ -29,15 +29,28 @@ export function initializeStudyAI(getStudyContext) {
   const providerSelect = byId("ai-provider");
   const questionInput = byId("ai-question");
   const consentInput = byId("ai-consent");
+  const costConsentInput = byId("ai-cost-consent");
+  const costConsentWrap = byId("ai-cost-consent-wrap");
   const askButton = byId("ai-ask");
   const status = byId("ai-status");
   const results = byId("ai-results");
 
-  if (!providerSelect || !questionInput || !consentInput || !askButton || !status || !results) return;
+  if (!providerSelect || !questionInput || !consentInput || !costConsentInput || !costConsentWrap || !askButton || !status || !results) return;
 
   let connected = false;
+  const providersRequiringCostConsent = new Set();
+  const requiresPaidConsent = () => providerSelect.value === "all"
+    ? providersRequiringCostConsent.size > 0
+    : providersRequiringCostConsent.has(providerSelect.value);
+  const updateCostConsent = () => {
+    const required = requiresPaidConsent();
+    costConsentWrap.hidden = !required;
+    if (!required) costConsentInput.checked = false;
+    setButtonState();
+  };
   const setButtonState = () => {
-    askButton.disabled = !connected || !consentInput.checked || !questionInput.value.trim();
+    askButton.disabled = !connected || !consentInput.checked || !questionInput.value.trim()
+      || (requiresPaidConsent() && !costConsentInput.checked);
   };
 
   if (!endpointInput) {
@@ -66,20 +79,27 @@ export function initializeStudyAI(getStudyContext) {
       if (!response.ok || !Array.isArray(data.providers)) throw new Error(data.error || "تعذر تحميل قائمة المزودين.");
 
       providerSelect.replaceChildren();
+      providersRequiringCostConsent.clear();
       for (const provider of data.providers.filter((item) => item.available)) {
-        providerSelect.add(new Option(`${provider.label} — ${provider.model}`, provider.id));
+        if (["usage", "conditional"].includes(provider.billing)) providersRequiringCostConsent.add(provider.id);
+        const billingNote = provider.billing === "usage"
+          ? " — مدفوع بحسب الاستخدام"
+          : provider.billing === "conditional" ? " — قد يخضع لرسوم حسب الحصة" : "";
+        providerSelect.add(new Option(`${provider.label} — ${provider.model}${billingNote}`, provider.id));
       }
       if (data.defaultProvider && [...providerSelect.options].some((option) => option.value === data.defaultProvider)) {
         providerSelect.value = data.defaultProvider;
       }
       if (data.compareAvailable) {
-        providerSelect.add(new Option("قارن جميع المزودين المتاحين واجمع الردود (يستهلك حصة كل مزود)", "all"));
+        const costNote = providersRequiringCostConsent.size ? "؛ قد يشمل مزودًا تترتب عليه رسوم" : "";
+        providerSelect.add(new Option(`قارن جميع المزودين واجمع الردود (يستهلك حصة كل مزود${costNote})`, "all"));
       }
       connected = providerSelect.options.length > 0;
       providerSelect.disabled = !connected;
       status.textContent = connected
         ? "اختر مزودًا واحدًا، أو المقارنة الاختيارية. لا ترسل شيئًا قبل الموافقة أدناه."
         : "لم تُفعّل أي مزود في Worker بعد. أضف إعدادات المزود ثم أعد تحميل الصفحة.";
+      updateCostConsent();
     } catch (error) {
       connected = false;
       providerSelect.disabled = true;
@@ -89,10 +109,19 @@ export function initializeStudyAI(getStudyContext) {
   }
 
   consentInput.addEventListener("change", setButtonState);
+  costConsentInput.addEventListener("change", setButtonState);
   questionInput.addEventListener("input", setButtonState);
   providerSelect.addEventListener("change", () => {
+    costConsentInput.checked = false;
+    updateCostConsent();
     if (providerSelect.value === "all") {
-      status.textContent = "سيُرسل المقتطف والسؤال لكل المزودين المفعّلين، ثم تُرسل الردود إلى مزود واحد لمحاولة تجميعها. سيُستهلك جزء من حصة كل مزود.";
+      status.textContent = providersRequiringCostConsent.size
+        ? "ستُرسل المادة إلى جميع المزودين النشطين، وقد تُحسب رسوم على حساب صاحب مفتاح أحدهم. يلزم تأكيد مربع التكلفة قبل الإرسال."
+        : "سيُرسل المقتطف والسؤال لكل المزودين المفعّلين، ثم تُرسل الردود إلى مزود واحد لمحاولة تجميعها. سيُستهلك جزء من حصة كل مزود.";
+    } else if (requiresPaidConsent()) {
+      status.textContent = providerSelect.value === "anthropic"
+        ? "Claude مدفوع بحسب الاستخدام. أكّد مربع التكلفة إذا أردت إرسال هذا الطلب إلى حساب صاحب مفتاح Anthropic."
+        : "قد تكون حصة Gemini المجانية غير متاحة أو قد يكون الحساب على خطة مدفوعة. أكّد مربع التكلفة قبل الإرسال.";
     }
   });
 
@@ -106,11 +135,16 @@ export function initializeStudyAI(getStudyContext) {
       status.textContent = "وافق على مشاركة المقتطف والسؤال قبل الإرسال.";
       return;
     }
+    if (requiresPaidConsent() && !costConsentInput.checked) {
+      status.textContent = "أكّد مربع التكلفة قبل استخدام مزود قد يترتب عليه رسم.";
+      return;
+    }
 
     askButton.disabled = true;
     providerSelect.disabled = true;
     questionInput.disabled = true;
     consentInput.disabled = true;
+    costConsentInput.disabled = true;
     results.replaceChildren();
     status.textContent = "جارٍ إرسال الطلب إلى المزود المحدد…";
 
@@ -121,6 +155,7 @@ export function initializeStudyAI(getStudyContext) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           provider: providerSelect.value,
+          costConsent: requiresPaidConsent() && costConsentInput.checked,
           question: questionInput.value.trim(),
           bookName: context.bookName,
           pages: context.pages,
@@ -143,6 +178,8 @@ export function initializeStudyAI(getStudyContext) {
       providerSelect.disabled = false;
       questionInput.disabled = false;
       consentInput.disabled = false;
+      costConsentInput.disabled = false;
+      costConsentInput.checked = false;
       setButtonState();
     }
   });

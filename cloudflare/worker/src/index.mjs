@@ -7,11 +7,13 @@ const ALLOWED_ORIGINS = new Set([
 const MAX_EXCERPT_CHARS = 12_000;
 const MAX_QUESTION_CHARS = 1_500;
 const MAX_BODY_BYTES = 24_000;
-const MAX_OUTPUT_TOKENS = 500;
-const MAX_SYNTHESIS_TOKENS = 700;
+const MAX_OUTPUT_TOKENS = 900;
+const MAX_SYNTHESIS_TOKENS = 1800;
 const DEFAULT_OPENROUTER_MODEL = "google/gemma-4-26b-a4b-it:free";
 const DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b";
 const DEFAULT_CLOUDFLARE_MODEL = "@cf/meta/llama-3.2-3b-instruct";
+const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5";
 
 const CLOUDFLARE_MODELS = new Set([
   "@cf/meta/llama-3.2-1b-instruct",
@@ -21,11 +23,15 @@ const GROQ_MODELS = new Set([
   "openai/gpt-oss-20b",
   "qwen/qwen3.8-27b"
 ]);
+const GEMINI_MODELS = new Set(["gemini-3.8-flash"]);
+const ANTHROPIC_MODELS = new Set(["claude-sonnet-5-5"]);
 
 const PROVIDER_LABELS = {
   cloudflare: "Cloudflare Workers AI",
   groq: "Groq",
-  openrouter: "OpenRouter"
+  openrouter: "OpenRouter",
+  gemini: "Google Gemini",
+  anthropic: "Anthropic Claude"
 };
 
 function json(request, data, status = 200, extraHeaders = {}) {
@@ -63,6 +69,16 @@ function getModel(id, env) {
     }
     return model;
   }
+  if (id === "gemini") {
+    const model = env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+    if (!GEMINI_MODELS.has(model)) throw new Error("نموذج Gemini غير موجود في قائمة النماذج المسموحة.");
+    return model;
+  }
+  if (id === "anthropic") {
+    const model = env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL;
+    if (!ANTHROPIC_MODELS.has(model)) throw new Error("نموذج Claude غير موجود في قائمة النماذج المسموحة.");
+    return model;
+  }
   throw new Error("المزود المطلوب غير مسموح.");
 }
 
@@ -85,6 +101,20 @@ function listProviders(env) {
       label: PROVIDER_LABELS.openrouter,
       model: env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL,
       available: Boolean(env.OPENROUTER_API_KEY)
+    },
+    {
+      id: "gemini",
+      label: PROVIDER_LABELS.gemini,
+      model: env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+      available: Boolean(env.GEMINI_API_KEY),
+      billing: "conditional"
+    },
+    {
+      id: "anthropic",
+      label: PROVIDER_LABELS.anthropic,
+      model: env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL,
+      available: Boolean(env.ANTHROPIC_API_KEY),
+      billing: "usage"
     }
   ].map((provider) => {
     try {
@@ -136,6 +166,18 @@ function extractChatText(data) {
   return "";
 }
 
+function extractGeminiText(data) {
+  const parts = data?.candidates?.[0]?.content?.parts;
+  return Array.isArray(parts) ? parts.map((part) => part?.text || "").join("\n").trim() : "";
+}
+
+function extractAnthropicText(data) {
+  const blocks = data?.content;
+  return Array.isArray(blocks)
+    ? blocks.filter((block) => block?.type === "text").map((block) => block.text || "").join("\n").trim()
+    : "";
+}
+
 async function callProvider(id, payload, env, outputTokens = MAX_OUTPUT_TOKENS) {
   const model = getModel(id, env);
   const messages = buildMessages(payload);
@@ -149,6 +191,56 @@ async function callProvider(id, payload, env, outputTokens = MAX_OUTPUT_TOKENS) 
     });
     const answer = extractCloudflareText(result);
     if (!answer) throw new Error("لم يرجع Cloudflare نص إجابة.");
+    return { provider: id, label: PROVIDER_LABELS[id], model, answer };
+  }
+
+  if (id === "gemini") {
+    if (!env.GEMINI_API_KEY) throw new Error("لم يُضف مفتاح Google Gemini كسرّ في Worker.");
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: messages[0].content }] },
+        contents: [{ role: "user", parts: [{ text: messages[1].content }] }],
+        generationConfig: { maxOutputTokens: outputTokens, temperature: 0.25 }
+      }),
+      signal: AbortSignal.timeout(30_000)
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      if (response.status === 429) throw new Error("بلغ Google Gemini حد الطلبات أو أصبح مزدحمًا. جرّب لاحقًا أو اختر مزودًا آخر.");
+      throw new Error(`رفض Google Gemini الطلب (HTTP ${response.status}).`);
+    }
+    const answer = extractGeminiText(data);
+    if (!answer) throw new Error("لم يرجع Google Gemini نص إجابة.");
+    return { provider: id, label: PROVIDER_LABELS[id], model, answer };
+  }
+
+  if (id === "anthropic") {
+    if (!env.ANTHROPIC_API_KEY) throw new Error("لم يُضف مفتاح Anthropic كسرّ في Worker.");
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": env.ANTHROPIC_API_KEY,
+        "anthropic-version": "2023-06-01"
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: outputTokens,
+        system: messages[0].content,
+        messages: [{ role: "user", content: messages[1].content }],
+        temperature: 0.25
+      }),
+      signal: AbortSignal.timeout(30_000)
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      if (response.status === 429) throw new Error("بلغ Anthropic حد الطلبات أو أصبح مزدحمًا. جرّب لاحقًا أو اختر مزودًا آخر.");
+      throw new Error(`رفض Anthropic الطلب (HTTP ${response.status}).`);
+    }
+    const answer = extractAnthropicText(data);
+    if (!answer) throw new Error("لم يرجع Anthropic نص إجابة.");
     return { provider: id, label: PROVIDER_LABELS[id], model, answer };
   }
 
@@ -203,17 +295,16 @@ function validatePayload(value) {
   }
   if (value.bookName !== undefined && (typeof value.bookName !== "string" || value.bookName.length > 200)) return "اسم الكتاب غير صالح.";
   if (value.pages !== undefined && (typeof value.pages !== "string" || value.pages.length > 80)) return "نطاق الصفحات غير صالح.";
-  if (!["cloudflare", "groq", "openrouter", "all"].includes(value.provider)) return "اختر مزودًا مسموحًا.";
+  if (!["cloudflare", "groq", "openrouter", "gemini", "anthropic", "all"].includes(value.provider)) return "اختر مزودًا مسموحًا.";
   return null;
 }
 
-async function applyRateLimit(request, env, provider) {
+async function applyRateLimit(request, env, weight = 1) {
   if (!env.AI_RATE_LIMITER || typeof env.AI_RATE_LIMITER.limit !== "function") {
     throw new Error("محدد معدل الاستخدام غير مهيأ؛ أوقف الخادم الطلب لحماية الحصة.");
   }
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const delta = provider === "all" ? 4 : 1;
-  const result = await env.AI_RATE_LIMITER.limit({ key: ip, delta });
+  const result = await env.AI_RATE_LIMITER.limit({ key: ip, delta: weight });
   if (!result?.success) throw new Error("وصلت إلى حد الطلبات المؤقت. انتظر دقيقة ثم حاول مجددًا.");
 }
 
@@ -264,10 +355,22 @@ export default {
     if (validationError) return json(request, { error: validationError }, 400);
 
     try {
-      await applyRateLimit(request, env, payload.provider);
       const available = listProviders(env).filter((provider) => provider.available);
+      const selected = available.find((provider) => provider.id === payload.provider);
+      if (payload.provider === "all" && available.length < 2) {
+        return json(request, { error: "فعّل مزودين على الأقل قبل المقارنة." }, 409);
+      }
+      if (payload.provider !== "all" && !selected) {
+        return json(request, { error: "هذا المزود غير مفعّل أو لم تُضف بياناته السرية." }, 503);
+      }
+      const requiresCostConsent = payload.provider === "all"
+        ? available.some((provider) => provider.billing)
+        : Boolean(selected?.billing);
+      if (requiresCostConsent && payload.costConsent !== true) {
+        return json(request, { error: "يتطلب هذا الطلب موافقة صريحة على احتمال رسوم المزود." }, 400);
+      }
+      await applyRateLimit(request, env, payload.provider === "all" ? available.length + 1 : 1);
       if (payload.provider === "all") {
-        if (available.length < 2) return json(request, { error: "فعّل مزودين مجانيين على الأقل قبل المقارنة." }, 409);
         const responses = await Promise.all(available.map(async (provider) => {
           try {
             return { ...(await callProvider(provider.id, payload, env)), ok: true };
@@ -285,8 +388,16 @@ export default {
           const result = await callProvider(synthesisProvider.provider, {
             bookName: payload.bookName,
             pages: payload.pages,
-            excerpt: `إجابات نماذج مستقلة للمقتطف نفسه:\n\n${combined}`,
-            question: "اكتب شرحًا عربيًا موحدًا يستفيد من النقاط المشتركة، ويصرح بأي اختلاف بين الإجابات، ولا يضيف معلومة لا تسندها الردود. اجعل النتيجة واضحة للمتعلم."
+            excerpt: `النص الأصلي من الكتاب:\n${payload.excerpt}\n\nإجابات نماذج مستقلة عن هذا النص:\n\n${combined}`,
+            question: [
+              `اشرح سؤال المتعلم الأصلي: ${payload.question}`,
+              "اكتب شرحًا عربيًا موحدًا وموسعًا، ولا تكتف بملخص قصير.",
+              "نظّم الشرح بعناوين مناسبة: الفكرة الأساسية، شرح المصطلحات، كيف تعمل الفكرة أو ما أسبابها، لماذا تهم، مثال تطبيقي يومي، فوائدها وحدودها، ثم خلاصة قصيرة.",
+              "استخدم تفاصيل وإجابات النماذج لتوسيع التوضيح، لكن اجعل نص الكتاب هو المرجع الأساسي للحقائق المتعلقة به.",
+              "ادمج النقاط المتفقة دون تكرار. إذا تعارضت الإجابات، افحصها مقابل النص واذكر الاختلاف الذي لا يحسمه النص بوضوح.",
+              "لا تخترع حقائق أو أسبابًا أو فوائد على أنها من الكتاب. ميّز المثال والاستنتاج التوضيحي عن المعلومة المنقولة، وقل صراحة إذا لم يذكر النص سببًا أو فائدة محددة.",
+              "اكتب بلغة عربية فصحى مبسطة، واشرح السبب والكيفية خطوة خطوة، واستعمل مثالًا ملموسًا كلما أمكن."
+            ].join("\n")
           }, env, MAX_SYNTHESIS_TOKENS);
           synthesis = result.answer;
         } catch {
@@ -303,8 +414,6 @@ export default {
         });
       }
 
-      const selected = available.find((provider) => provider.id === payload.provider);
-      if (!selected) return json(request, { error: "هذا المزود غير مفعّل أو لم تُضف بياناته السرية." }, 503);
       const result = await callProvider(selected.id, payload, env);
       return json(request, { success: true, ...result });
     } catch (error) {

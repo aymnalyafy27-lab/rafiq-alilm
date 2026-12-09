@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173548">
-  <meta name="description" content="مساحة دراسة ذاتية محلية مع خيار مساعد ذكي سحابي مجاني عند تفعيله وموافقة المتعلم.">
+  <meta name="description" content="مساحة دراسة ذاتية محلية مع خيار مساعد ذكي سحابي اختياري، وحماية موافقة منفصلة للمزودات المدفوعة.">
   <title>مساحة الدراسة | رفيق العلم</title>
   <link rel="stylesheet" href="../css/style.css">
   <style>
@@ -52,8 +52,8 @@
     .room[hidden], .lesson-output[hidden] { display: none; }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
     .empty { text-align: center; padding: 24px; color: #66736e; }
-    .ai-consent { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; line-height: 1.8; }
-    .ai-consent input { margin-top: 7px; flex: 0 0 auto; }
+    .ai-consent, .ai-cost-consent { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; line-height: 1.8; }
+    .ai-consent input, .ai-cost-consent input { margin-top: 7px; flex: 0 0 auto; }
     .ai-results { margin-top: 16px; }
     .ai-result-card, .ai-provider-result { padding: 16px; margin: 12px 0; background: #f7f9f6; border: 1px solid #e5e9e6; border-radius: 12px; }
     .ai-result-card h4 { margin: 0 0 8px; }
@@ -133,7 +133,7 @@
 
     <section class="room-panel" aria-labelledby="ai-title">
       <h2 id="ai-title">٣. اسأل مساعدًا ذكيًا أو قارن عدة مزودين</h2>
-      <p>هذا خيار سحابي وليس ضروريًا للدراسة. يتوقف عن العمل إذا نفدت الحصة المجانية. المقارنة ترسل الطلب لكل مزود نشط، وتستهلك حصصًا أكثر من السؤال لمزود واحد.</p>
+      <p>هذا خيار سحابي وليس ضروريًا للدراسة. تختلف الحصص والتكاليف حسب المزود. المقارنة ترسل الطلب لكل مزود نشط، وقد تشمل مزودًا مدفوعًا بعد موافقتك.</p>
       <div class="field">
         <label for="ai-provider">اختر المزود</label>
         <select id="ai-provider" disabled><option value="">جارٍ التحقق من الإعداد…</option></select>
@@ -145,6 +145,10 @@
       <label class="ai-consent" for="ai-consent">
         <input id="ai-consent" type="checkbox">
         <span>أوافق على إرسال السؤال وحتى 12,000 حرف من النص المستخرج إلى المزود الظاهر أعلاه. إذا اخترت المقارنة، أوافق على إرساله إلى كل المزودين النشطين ومحاولة جمع ردودهم. يبقى النص الكامل والملف في هذا المتصفح. لا تضع بيانات شخصية أو سرية في المقتطف.</span>
+      </label>
+      <label id="ai-cost-consent-wrap" class="ai-cost-consent" for="ai-cost-consent" hidden>
+        <input id="ai-cost-consent" type="checkbox">
+        <span>أفهم أن Claude مدفوع بحسب الاستخدام، وأن Gemini قد يترتب عليه رسم إذا لم تتوفر الحصة المجانية لهذا النموذج أو كان الحساب على خطة مدفوعة. تُحاسب الطلبات على حساب صاحب مفتاح المزود. أوافق على استخدام المزود ذي التكلفة المحتملة في هذا الطلب فقط.</span>
       </label>
       <button id="ai-ask" class="btn" disabled>اطلب الشرح</button>
       <div id="ai-status" class="status" role="status" aria-live="polite"></div>
@@ -160,7 +164,7 @@
 
   <section class="room-panel">
     <h2>متى يتاح المساعد؟</h2>
-    <p>لن يرسل الموقع بيانات إلى أي مزود قبل نشر Worker وإضافة رابطه إلى <code>js/ai-config.js</code> ثم موافقتك عند السؤال. Cloudflare Workers AI هو الخيار الافتراضي؛ يحتاج Groq وOpenRouter إلى مفاتيح محفوظة كأسرار في Worker، لا في ملفات الموقع. لا يوجد في هذه النسخة دفع أو حسابات مستخدمين.</p>
+    <p>لن يرسل الموقع بيانات إلى أي مزود قبل نشر Worker وإضافة رابطه إلى <code>js/ai-config.js</code> ثم موافقتك عند السؤال. تحفظ مفاتيح Groq وOpenRouter وGemini وAnthropic كأسرار في Worker، لا في ملفات الموقع. Gemini يعتمد على توفر الحصة المجانية في حساب Google، بينما Claude مدفوع ويحتاج موافقة تكلفة مستقلة قبل كل استخدام. لا يوجد في هذه النسخة دفع أو حسابات مستخدمين.</p>
   </section>
 </main>
 <script src="../js/db.js"></script>
