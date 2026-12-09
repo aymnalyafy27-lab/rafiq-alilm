@@ -91,6 +91,7 @@ function updateSearchNavigation(announcePosition = true) {
   const hasMatches = matches.length > 0;
   $("search-previous").disabled = !hasMatches;
   $("search-next").disabled = !hasMatches;
+  $("copy-search-results").disabled = !hasMatches;
   matches.forEach((match, index) => {
     const isCurrent = index === activeSearchMatchIndex;
     match.classList.toggle("current-search-match", isCurrent);
@@ -116,6 +117,20 @@ $("excerpt-search").addEventListener("input", () => {
 });
 $("search-previous").addEventListener("click", () => moveSearchMatch(-1));
 $("search-next").addEventListener("click", () => moveSearchMatch(1));
+$("copy-search-results").addEventListener("click", async () => {
+  const query = $("excerpt-search").value.trim();
+  const matchingBlocks = [...$("excerpts").querySelectorAll(".page-excerpt")]
+    .map((block) => block.textContent.trim())
+    .filter(Boolean);
+  if (!query || !matchingBlocks.length) return;
+  const copiedText = `${$("source").textContent}\n\nنتائج البحث عن: ${query}\n\n${matchingBlocks.join("\n\n")}`;
+  try {
+    await navigator.clipboard.writeText(copiedText);
+    $("excerpt-search-status").textContent = `تم نسخ المقاطع المطابقة إلى الحافظة. عدد المقاطع: ${matchingBlocks.length}.`;
+  } catch {
+    $("excerpt-search-status").textContent = "تعذر النسخ التلقائي. انسخ المقاطع الظاهرة يدويًا.";
+  }
+});
 
 function getFileType(book) {
   return String(book?.fileType || "").toLowerCase();
