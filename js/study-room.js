@@ -133,7 +133,21 @@ $("copy-search-results").addEventListener("click", async () => {
   }
 });
 
-$("book-outline-list").addEventListener("click", (event) => {
+$("book-outline-list").addEventListener("click", async (event) => {
+  const copyButton = event.target.closest("[data-outline-copy]");
+  if (copyButton && $("book-outline-list").contains(copyButton)) {
+    const excerptIndex = Number(copyButton.dataset.outlineCopy);
+    const chapterText = excerptBlocks[excerptIndex];
+    if (!Number.isSafeInteger(excerptIndex) || excerptIndex < 0 || !chapterText) return;
+    try {
+      await navigator.clipboard.writeText(chapterText);
+      $("book-outline-status").textContent = "تم نسخ نص الفصل إلى الحافظة.";
+    } catch {
+      $("book-outline-status").textContent = "تعذر النسخ التلقائي. حدّد نص الفصل وانسخه يدويًا.";
+    }
+    return;
+  }
+
   const targetButton = event.target.closest("[data-outline-target]");
   if (!targetButton || !$("book-outline-list").contains(targetButton)) return;
   const excerptIndex = targetButton.dataset.outlineTarget;
@@ -160,6 +174,7 @@ function resetExtractedContent() {
   $("excerpt-search-status").textContent = "";
   $("excerpts").replaceChildren();
   $("book-outline-list").replaceChildren();
+  $("book-outline-status").textContent = "";
   $("book-outline").hidden = true;
   $("source").textContent = "";
   $("lesson").hidden = true;
@@ -291,6 +306,13 @@ function renderEpubOutline(chapters) {
     chapterTitle.dataset.outlineTarget = String(index);
     chapterTitle.textContent = `${index + 1}. ${chapter.title}`;
     chapterItem.append(chapterTitle);
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.className = "epub-outline-copy";
+    copyButton.dataset.outlineCopy = String(index);
+    copyButton.textContent = "نسخ نص الفصل";
+    copyButton.setAttribute("aria-label", `نسخ نص الفصل: ${chapter.title}`);
+    chapterItem.append(" ", copyButton);
 
     const subheadings = chapter.headings.filter((heading, headingIndex) =>
       !(headingIndex === 0 && heading.title === chapter.title)

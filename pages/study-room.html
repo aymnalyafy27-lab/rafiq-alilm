@@ -40,6 +40,8 @@
     .book-outline-list > li { margin: 7px 0; }
     .epub-outline-jump { border: 0; padding: 0; background: transparent; color: #173548; font: inherit; font-weight: 700; text-align: start; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
     .epub-outline-jump:focus-visible { outline: 2px solid #315d43; outline-offset: 3px; border-radius: 3px; }
+    .epub-outline-copy { margin-inline-start: 8px; border: 1px solid #ccd6d1; border-radius: 7px; padding: 3px 8px; background: #fff; color: #315d43; font: inherit; font-size: 12px; cursor: pointer; }
+    .epub-outline-copy:focus-visible { outline: 2px solid #315d43; outline-offset: 2px; }
     .book-outline-note { margin: 8px 0 0; font-size: 12px; color: #72817c; }
     .lesson-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .lesson-card h3 { margin-top: 0; }
@@ -114,7 +116,8 @@
       <details id="book-outline" class="book-outline" hidden>
         <summary id="book-outline-summary">بنية الكتاب</summary>
         <ol id="book-outline-list" class="book-outline-list"></ol>
-        <p class="book-outline-note">اضغط عنوان المقطع للانتقال إلى نصه. العناوين الفرعية للعرض فقط لأن النص معروض مجمعًا على مستوى المقطع. يظهر الفهرس عناوين H1 إلى H6 بحد أقصى ١٠٠٠ عنوان.</p>
+        <p class="book-outline-note">اضغط عنوان المقطع للانتقال إلى نصه، أو زر النسخ لنسخ نصه. العناوين الفرعية للعرض فقط لأن النص مجمع على مستوى المقطع. يظهر الفهرس عناوين H1 إلى H6 بحد أقصى ١٠٠٠ عنوان.</p>
+        <p id="book-outline-status" class="book-outline-note" role="status" aria-live="polite"></p>
       </details>
       <div id="excerpts"></div>
       <p id="source" class="source-note"></p>
@@ -164,6 +167,6 @@
 <script src="../js/ai-config.js"></script>
 <script src="../vendor/mammoth/mammoth.browser.min.js"></script>
 <script src="../vendor/zip-js/zip.min.js"></script>
-<script type="module" src="../js/study-room.js?v=epub-outline-jump-20261209"></script>
+<script type="module" src="../js/study-room.js?v=epub-chapter-copy-20261209"></script>
 </body>
 </html>
