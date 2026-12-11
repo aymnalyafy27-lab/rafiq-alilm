@@ -888,26 +888,40 @@ if (pauseButton) {
                 ) {
 
                     const confirmed = confirm(
-                        "هل أنت متأكد من حذف هذا الكتاب؟"
+                        "سيُحذف الكتاب من المكتبة، وستبقى ملاحظاته وأسئلته في أرشيف التعلم. هل تريد المتابعة؟"
                     );
 
                     if (!confirmed) {
                         return;
                     }
 
+                    let entriesArchived = false;
                     try {
+                        const book = await window.RafiqDB.getBook(bookId);
+                        if (!book) throw new Error("لم يتم العثور على الكتاب.");
+                        if (!window.RafiqStudyData?.archiveEntriesByBook) {
+                            throw new Error("تعذر تحميل أرشيف دفتر التعلم.");
+                        }
 
+                        await window.RafiqStudyData.archiveEntriesByBook(bookId, book.name);
+                        entriesArchived = true;
                         await deleteBook(bookId);
-
-                        await renderLibrary();
-
                     } catch (error) {
-
                         console.error(error);
-
-                        alert("تعذر حذف الكتاب.");
-
+                        if (entriesArchived) {
+                            try {
+                                await window.RafiqStudyData.restoreEntriesByBook(bookId);
+                            } catch (restoreError) {
+                                console.error("تعذر استرجاع ملاحظات الكتاب من الأرشيف:", restoreError);
+                                alert("تعذر حذف الكتاب. بقيت ملاحظاته محفوظة في أرشيف التعلم.");
+                                return;
+                            }
+                        }
+                        alert("تعذر حذف الكتاب؛ بقيت ملاحظاته في دفتره.");
+                        return;
                     }
+
+                    await renderLibrary();
 
                 }
 

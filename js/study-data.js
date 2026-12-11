@@ -333,9 +333,22 @@
         .getAll(bookId)
     );
 
-    return entries.sort((a, b) => {
+    return entries.filter(entry => !entry.isArchived).sort((a, b) => {
       return b.updatedAt.localeCompare(a.updatedAt);
     });
+  }
+
+
+  async function getArchivedEntries() {
+    const entries = await runRequest(
+      "readonly",
+      store => store.getAll()
+    );
+
+    return entries
+      .filter(entry => entry.isArchived === true)
+      .sort((a, b) => String(b.archivedAt || b.updatedAt || "")
+        .localeCompare(String(a.archivedAt || a.updatedAt || "")));
   }
 
 
@@ -362,6 +375,7 @@
     const latestByBookId = new Map();
 
     entries.forEach(entry => {
+      if (entry.isArchived) return;
       const bookId = String(entry.bookId);
       if (!requestedBookIds.has(bookId)) return;
 
@@ -461,6 +475,97 @@
   }
 
 
+  function updateMatchingEntries(openCursor, transformEntry) {
+    return openDatabase().then(db => new Promise((resolve, reject) => {
+      let transaction;
+      let updatedCount = 0;
+
+      try {
+        transaction = db.transaction(STORE_NAME, "readwrite");
+        const request = openCursor(transaction.objectStore(STORE_NAME));
+
+        request.onsuccess = function () {
+          const cursor = request.result;
+          if (!cursor) return;
+
+          const updatedEntry = transformEntry(cursor.value);
+          if (updatedEntry) {
+            cursor.update(updatedEntry);
+            updatedCount += 1;
+          }
+          cursor.continue();
+        };
+
+        request.onerror = function () {
+          reject(request.error || new Error("تعذر تحديث عناصر الكتاب."));
+        };
+        transaction.oncomplete = function () { resolve(updatedCount); };
+        transaction.onerror = function () {
+          reject(transaction.error || new Error("حدث خطأ أثناء تحديث عناصر الكتاب."));
+        };
+        transaction.onabort = function () {
+          reject(transaction.error || new Error("تم إلغاء تحديث عناصر الكتاب."));
+        };
+      } catch (error) {
+        reject(error);
+      }
+    }));
+  }
+
+
+  function updateEntriesByBook(bookId, transformEntry) {
+    const validBookId =
+      (typeof bookId === "string" && bookId.trim() !== "") ||
+      (typeof bookId === "number" && Number.isFinite(bookId));
+    if (!validBookId) return Promise.reject(new Error("رقم الكتاب غير صحيح."));
+
+    return updateMatchingEntries(
+      store => store.index("bookId").openCursor(IDBKeyRange.only(bookId)),
+      transformEntry
+    );
+  }
+
+
+  function archiveOrphanedEntries(existingBookIds) {
+    if (!Array.isArray(existingBookIds)) {
+      return Promise.reject(new Error("قائمة الكتب الحالية غير صحيحة."));
+    }
+    const currentBookIds = new Set(existingBookIds.map(String));
+    const archivedAt = new Date().toISOString();
+
+    return updateMatchingEntries(
+      store => store.openCursor(),
+      entry => entry.isArchived || currentBookIds.has(String(entry.bookId))
+        ? null
+        : { ...entry, isArchived: true, archivedBookTitle: "كتاب محذوف سابقًا", archivedAt }
+    );
+  }
+
+
+  function archiveEntriesByBook(bookId, bookTitle) {
+    const archivedBookTitle = typeof bookTitle === "string" && bookTitle.trim()
+      ? bookTitle.trim().slice(0, 200)
+      : "كتاب محذوف";
+    const archivedAt = new Date().toISOString();
+
+    return updateEntriesByBook(bookId, entry => entry.isArchived
+      ? null
+      : { ...entry, isArchived: true, archivedBookTitle, archivedAt });
+  }
+
+
+  function restoreEntriesByBook(bookId) {
+    return updateEntriesByBook(bookId, entry => {
+      if (!entry.isArchived) return null;
+      const restoredEntry = { ...entry };
+      delete restoredEntry.isArchived;
+      delete restoredEntry.archivedBookTitle;
+      delete restoredEntry.archivedAt;
+      return restoredEntry;
+    });
+  }
+
+
   // =========================================
   // 9. إتاحة الوظائف لبقية ملفات الموقع
   // =========================================
@@ -470,9 +575,13 @@
     saveEntry,
     getEntry,
     getEntriesByBook,
+    getArchivedEntries,
     getLatestEntriesByBooks,
     deleteEntry,
     deleteEntriesByBook,
+    archiveOrphanedEntries,
+    archiveEntriesByBook,
+    restoreEntriesByBook,
 
     entryTypes: ENTRY_TYPES
 

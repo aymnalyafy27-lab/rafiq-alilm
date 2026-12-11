@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173548">
+  <meta name="description" content="أرشيف محلي لملاحظات التعلم المحفوظة من الكتب التي أزيلت من المكتبة.">
+  <title>أرشيف التعلم | رفيق العلم</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .archive-main { max-width: 1000px; margin: 36px auto; padding: 0 18px; }
+    .archive-panel { background: #fff; border: 1px solid #e5e9e6; border-radius: 18px; padding: 24px; margin: 18px 0; box-shadow: 0 8px 24px #1735480b; }
+    .archive-panel h1 { margin-top: 0; }
+    .archive-panel p { line-height: 1.9; color: #596a68; }
+    .archive-notice { padding: 12px 16px; border-radius: 12px; background: #edf5ef; color: #315d43 !important; }
+    .archive-toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 18px 0; }
+    .archive-toolbar input { flex: 1 1 260px; min-width: 0; padding: 12px; border: 1px solid #ccd6d1; border-radius: 10px; font: inherit; }
+    .archive-count { padding: 8px 12px; border-radius: 9px; background: #f2f6f2; color: #173548; }
+    .archive-list { display: grid; gap: 14px; }
+    .archive-book-title { color: #315d43; font-weight: 700; }
+    .archive-status { min-height: 24px; }
+    @media (max-width: 600px) { .archive-panel { padding: 18px; } .archive-main { margin: 20px auto; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="../index.html" class="brand"><span class="brand-icon">ر</span><span>رفيق العلم</span></a>
+      <nav class="main-nav" aria-label="التنقل الرئيسي">
+        <a href="../index.html">الرئيسية</a>
+        <a href="library.html">المكتبة</a>
+        <a href="study-notebook.html">دفتر التعلم</a>
+        <a href="study-archive.html" class="active" aria-current="page">أرشيف التعلم</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="archive-main">
+    <section class="archive-panel" aria-labelledby="archive-title">
+      <span class="eyebrow">ملاحظات الكتب المحذوفة من المكتبة</span>
+      <h1 id="archive-title">أرشيف التعلم</h1>
+      <p class="archive-notice">عند حذف كتاب من المكتبة، تبقى ملاحظاته وأسئلته وأفكاره هنا. الأرشيف محفوظ في قاعدة دفتر التعلم نفسها على هذا المتصفح؛ حذف بيانات الموقع من المتصفح قد يمسحه. ملفات الكتب المحذوفة لا تُحفَظ في الأرشيف.</p>
+      <div id="archive-status" class="status archive-status" role="status" aria-live="polite">جارٍ تحميل الأرشيف…</div>
+      <div class="archive-toolbar">
+        <input id="archive-search" type="search" aria-label="ابحث في أرشيف التعلم" autocomplete="off" placeholder="ابحث باسم الكتاب أو عنوان الملاحظة أو نصها…">
+        <span class="archive-count">عدد العناصر المؤرشفة: <strong id="archive-count">0</strong></span>
+      </div>
+      <div id="archive-entries" class="archive-list" aria-live="polite"></div>
+      <div id="archive-empty" class="notebook-empty" hidden>
+        <h2>الأرشيف فارغ</h2>
+        <p>ستظهر هنا ملاحظات الكتاب بعد حذفه من المكتبة.</p>
+      </div>
+      <div id="archive-no-results" class="notebook-empty" hidden>
+        <h2>لم نعثر على نتائج</h2>
+        <p>جرّب كلمة بحث أخرى.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <a href="../index.html" class="brand"><span class="brand-icon">ر</span><span>رفيق العلم</span></a>
+      <p>طريقك إلى الفهم العميق والمعرفة.</p>
+      <span class="copyright">© 2026 رفيق العلم</span>
+    </div>
+  </footer>
+  <script src="../js/db.js"></script>
+  <script src="../js/study-data.js"></script>
+  <script src="../js/study-archive.js?v=archive-20261210"></script>
+</body>
+</html>
