@@ -352,6 +352,157 @@
   }
 
 
+  async function createArchiveBackup() {
+    const randomId = typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    return {
+      format: "rafiq-alilm-study-archive",
+      version: 1,
+      backupId: randomId,
+      exportedAt: new Date().toISOString(),
+      entries: await getArchivedEntries()
+    };
+  }
+
+
+  function archiveBackupError(message) {
+    const error = new Error(message);
+    error.name = "ArchiveBackupError";
+    return error;
+  }
+
+
+  async function importArchiveBackup(backup) {
+    if (!backup || backup.format !== "rafiq-alilm-study-archive"
+        || backup.version !== 1 || typeof backup.backupId !== "string"
+        || !backup.backupId.trim() || backup.backupId.length > 200
+        || !Array.isArray(backup.entries)) {
+      throw archiveBackupError("ملف النسخة غير صالح أو غير مدعوم.");
+    }
+
+    const importedAt = new Date().toISOString();
+    const entries = backup.entries.map(entry => {
+      if (!entry || typeof entry !== "object") {
+        throw archiveBackupError("يحتوي ملف النسخة على عنصر غير صالح.");
+      }
+      const validBookId = (
+        (typeof entry.bookId === "string" && entry.bookId.trim() !== "") ||
+        (typeof entry.bookId === "number" && Number.isFinite(entry.bookId))
+      );
+      const validEntryId = (typeof entry.id === "string" && entry.id.trim() !== "") ||
+        (typeof entry.id === "number" && Number.isSafeInteger(entry.id) && entry.id > 0);
+      if (!validBookId || !ENTRY_TYPES.includes(entry.type) || !validEntryId) {
+        throw archiveBackupError("يحتوي ملف النسخة على عنصر غير صالح.");
+      }
+
+      const pageNumber = entry.pageNumber === null || entry.pageNumber === undefined
+        ? null
+        : Number(entry.pageNumber);
+      if (pageNumber !== null && (!Number.isInteger(pageNumber) || pageNumber < 1)) {
+        throw archiveBackupError("يحتوي ملف النسخة على رقم صفحة غير صالح.");
+      }
+      if (entry.type === "bookmark" && pageNumber === null) {
+        throw archiveBackupError("تحتوي النسخة على علامة مرجعية بلا رقم صفحة.");
+      }
+
+      const validDate = value => typeof value === "string" && !Number.isNaN(Date.parse(value))
+        ? value
+        : importedAt;
+      const backupImportId = typeof entry.backupImportId === "string"
+        && entry.backupImportId.trim()
+        ? entry.backupImportId.slice(0, 500)
+        : `${backup.backupId}:${String(entry.id)}`;
+
+      return {
+        bookId: entry.bookId,
+        type: entry.type,
+        title: typeof entry.title === "string" ? entry.title : "",
+        content: typeof entry.content === "string" ? entry.content : "",
+        pageNumber,
+        tags: Array.isArray(entry.tags)
+          ? [...new Set(entry.tags.filter(tag => typeof tag === "string"))]
+          : [],
+        createdAt: validDate(entry.createdAt),
+        updatedAt: validDate(entry.updatedAt),
+        isArchived: true,
+        archivedBookTitle: typeof entry.archivedBookTitle === "string"
+          ? entry.archivedBookTitle.slice(0, 200)
+          : "كتاب مستعاد من نسخة احتياطية",
+        archivedAt: validDate(entry.archivedAt),
+        backupImportId
+      };
+    });
+
+    const db = await openDatabase();
+    return new Promise((resolve, reject) => {
+      let transaction;
+      let importedCount = 0;
+      let skippedCount = 0;
+
+      try {
+        transaction = db.transaction(STORE_NAME, "readwrite");
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.getAll();
+
+        request.onsuccess = function () {
+          const existingIds = new Set(
+            request.result
+              .map(entry => entry.backupImportId)
+              .filter(value => typeof value === "string" && value)
+          );
+          const fingerprint = entry => JSON.stringify([
+            typeof entry.bookId,
+            String(entry.bookId),
+            entry.type,
+            entry.title || "",
+            entry.content || "",
+            entry.pageNumber ?? null,
+            Array.isArray(entry.tags) ? entry.tags : [],
+            entry.createdAt || "",
+            entry.updatedAt || "",
+            entry.archivedBookTitle || "",
+            entry.archivedAt || ""
+          ]);
+          const existingFingerprints = new Set(
+            request.result
+              .filter(entry => entry.isArchived === true)
+              .map(fingerprint)
+          );
+
+          entries.forEach(entry => {
+            const entryFingerprint = fingerprint(entry);
+            if (existingIds.has(entry.backupImportId)
+                || existingFingerprints.has(entryFingerprint)) {
+              skippedCount += 1;
+              return;
+            }
+            store.add(entry);
+            existingIds.add(entry.backupImportId);
+            existingFingerprints.add(entryFingerprint);
+            importedCount += 1;
+          });
+        };
+        request.onerror = function () {
+          reject(request.error || new Error("تعذر قراءة دفتر التعلم."));
+        };
+        transaction.oncomplete = function () {
+          resolve({ imported: importedCount, skipped: skippedCount });
+        };
+        transaction.onerror = function () {
+          reject(transaction.error || new Error("تعذر استيراد النسخة."));
+        };
+        transaction.onabort = function () {
+          reject(transaction.error || new Error("تم إلغاء استيراد النسخة."));
+        };
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+
+
   async function getLatestEntriesByBooks(bookIds) {
     if (!Array.isArray(bookIds)) {
       throw new Error("قائمة الكتب غير صحيحة.");
@@ -576,6 +727,8 @@
     getEntry,
     getEntriesByBook,
     getArchivedEntries,
+    createArchiveBackup,
+    importArchiveBackup,
     getLatestEntriesByBooks,
     deleteEntry,
     deleteEntriesByBook,

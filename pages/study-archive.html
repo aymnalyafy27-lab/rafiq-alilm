@@ -15,6 +15,9 @@
     .archive-notice { padding: 12px 16px; border-radius: 12px; background: #edf5ef; color: #315d43 !important; }
     .archive-toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 18px 0; }
     .archive-toolbar input { flex: 1 1 260px; min-width: 0; padding: 12px; border: 1px solid #ccd6d1; border-radius: 10px; font: inherit; }
+    .archive-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+    .archive-actions button { border: 1px solid transparent; font: inherit; cursor: pointer; }
+    .archive-backup-note { font-size: 14px; }
     .archive-count { padding: 8px 12px; border-radius: 9px; background: #f2f6f2; color: #173548; }
     .archive-list { display: grid; gap: 14px; }
     .archive-book-title { color: #315d43; font-weight: 700; }
@@ -45,6 +48,12 @@
         <input id="archive-search" type="search" aria-label="ابحث في أرشيف التعلم" autocomplete="off" placeholder="ابحث باسم الكتاب أو عنوان الملاحظة أو نصها…">
         <span class="archive-count">عدد العناصر المؤرشفة: <strong id="archive-count">0</strong></span>
       </div>
+      <div class="archive-actions" aria-label="إدارة نسخة الأرشيف الاحتياطية">
+        <button id="archive-export" class="secondary-button" type="button">تنزيل نسخة الأرشيف</button>
+        <button id="archive-import-button" class="primary-button" type="button">استعادة نسخة الأرشيف</button>
+        <input id="archive-import-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p class="archive-backup-note">تشمل النسخة ملاحظات الأرشيف فقط. لا تشمل ملفات الكتب أو ملاحظات الكتب الموجودة حاليًا في المكتبة. يُنزّل الملف على جهازك؛ احفظه في مكان خاص.</p>
       <div id="archive-entries" class="archive-list" aria-live="polite"></div>
       <div id="archive-empty" class="notebook-empty" hidden>
         <h2>الأرشيف فارغ</h2>
@@ -65,7 +74,7 @@
     </div>
   </footer>
   <script src="../js/db.js"></script>
-  <script src="../js/study-data.js"></script>
-  <script src="../js/study-archive.js?v=archive-20261210"></script>
+  <script src="../js/study-data.js?v=archive-backup-20261211-v4"></script>
+  <script src="../js/study-archive.js?v=archive-backup-20261211-v4"></script>
 </body>
 </html>
